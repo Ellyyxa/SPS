@@ -97,81 +97,40 @@
             >
         </div>
 
-        <div>
-    <label class="mb-2 block text-sm font-bold text-slate-700">
-        Programme
-    </label>
-
-    <select
-        name="programme"
-        required
-        class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100"
-    >
-        <option value="SVM"
-            @selected(old('programme', $user->programme) === 'SVM')>
-            SVM
-        </option>
-
-        <option value="DVM"
-            @selected(old('programme', $user->programme) === 'DVM')>
-            DVM
-        </option>
-    </select>
-
-    @error('programme')
-        <p class="mt-2 text-sm font-semibold text-red-600">
-            {{ $message }}
-        </p>
-    @enderror
-</div>
-
-
         <div class="grid gap-5 sm:grid-cols-2">
-
-            <div>
-                <label class="mb-2 block text-sm font-bold text-slate-700">
-                    Course
-                </label>
-
-                <select
-                    name="course"
-                    required
-                    class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100"
-                >
-                    @foreach(['KPD', 'BAK', 'HSK', 'HBP', 'BPM', 'KMK', 'OPP'] as $course)
-                        <option
-                            value="{{ $course }}"
-                            @selected(old('course', $user->course) === $course)
-                        >
-                            {{ $course }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-
-            <div>
-                <label class="mb-2 block text-sm font-bold text-slate-700">
-                    Semester
-                </label>
-
-                <select
-                    name="semester"
-                    required
-                    class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100"
-                >
-                    @foreach([1, 2, 3, 4] as $semester)
-                        <option
-                            value="{{ $semester }}"
-                            @selected((string) old('semester', $user->semester) === (string) $semester)
-                        >
-                            Semester {{ $semester }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
+            @foreach([
+                'programme' => array_keys(config('academic.programmes')),
+                'course' => [],
+                'semester' => [],
+            ] as $field => $options)
+                @php
+                    $existing = (string) $user->getAttribute($field);
+                    $submitted = old($field, $user->getAttribute($field));
+                    $selected = is_scalar($submitted) ? (string) $submitted : '';
+                    $additional = array_unique([$existing, $selected]);
+                @endphp
+                <div class="{{ $field === 'programme' ? 'sm:col-span-2' : '' }}">
+                    <label for="{{ $field }}" class="mb-2 block text-sm font-bold text-slate-700">{{ ucfirst($field) }}</label>
+                    @if($field === 'programme')
+                    <select id="{{ $field }}" name="{{ $field }}" class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100">
+                        <option value="" @selected($selected === '')>Not provided</option>
+                        @foreach($additional as $value)
+                            @if($value !== '' && !in_array($value, $options, true))
+                                <option value="{{ $value }}" @selected($selected === $value)>{{ trim($value) === '' ? '(blank value)' : $value }} — {{ $value === $existing ? 'Existing value — pending verification' : 'Previously submitted value' }}</option>
+                            @endif
+                        @endforeach
+                        @foreach($options as $value)
+                            <option value="{{ $value }}" @selected($selected === $value)>{{ config('academic.programmes')[$value] }}</option>
+                        @endforeach
+                    </select>
+                    @else
+                        <input id="{{ $field }}" name="{{ $field }}" type="text" value="{{ $selected }}" maxlength="255" placeholder="Not provided" class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100">
+                    @endif
+                    @error($field)<p class="mt-2 text-sm font-semibold text-red-600">{{ $message }}</p>@enderror
+                </div>
+            @endforeach
         </div>
+        <p class="text-xs text-slate-500">Existing academic information is preserved unless you enter or choose a different value. Course and semester are retained as recorded; no official catalogue or semester range is enforced.</p>
 
 
         <div class="flex flex-wrap gap-3 pt-3">

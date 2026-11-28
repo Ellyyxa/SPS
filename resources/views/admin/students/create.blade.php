@@ -120,13 +120,9 @@
                 >
                     <option value="">Select programme</option>
 
-                    <option value="SVM" @selected(old('programme') === 'SVM')>
-                        SVM
-                    </option>
-
-                    <option value="DVM" @selected(old('programme') === 'DVM')>
-                        DVM
-                    </option>
+                    @foreach(config('academic.programmes') as $value => $label)
+                        <option value="{{ $value }}" @selected(old('programme') === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
 
                 @error('programme')
@@ -148,7 +144,7 @@
                     name="course"
                     value="{{ old('course') }}"
                     class="admin-input w-full"
-                    placeholder="Example: HSK"
+                    placeholder="Course as recorded by the college"
                     required
                 >
 
@@ -165,23 +161,16 @@
                     Semester
                 </label>
 
-                <select
+                <input
+                    type="text"
                     id="semester"
                     name="semester"
+                    value="{{ old('semester') }}"
+                    maxlength="255"
+                    placeholder="Semester as recorded by the college"
                     class="admin-input w-full"
                     required
                 >
-                    <option value="">Select semester</option>
-
-                    @for ($semester = 1; $semester <= 4; $semester++)
-                        <option
-                            value="{{ $semester }}"
-                            @selected(old('semester') == $semester)
-                        >
-                            Semester {{ $semester }}
-                        </option>
-                    @endfor
-                </select>
 
                 @error('semester')
                     <p class="mt-2 text-sm font-semibold text-red-600">

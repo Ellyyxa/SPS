@@ -10,6 +10,10 @@ test('new users can register', function () {
     $response = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
+        'student_id' => 'REGISTRATION-FIXTURE',
+        'programme' => 'SVM',
+        'course' => 'Course as recorded',
+        'semester' => '3',
         'password' => 'password',
         'password_confirmation' => 'password',
     ]);

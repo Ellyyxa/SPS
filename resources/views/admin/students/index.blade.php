@@ -60,13 +60,9 @@
     >
         <option value="">All Programmes</option>
 
-        <option value="SVM" @selected(request('programme') === 'SVM')>
-            SVM
-        </option>
-
-        <option value="DVM" @selected(request('programme') === 'DVM')>
-            DVM
-        </option>
+        @foreach(config('academic.programmes') as $value => $label)
+            <option value="{{ $value }}" @selected(request('programme') === $value)>{{ $label }}</option>
+        @endforeach
     </select>
 </div>
 

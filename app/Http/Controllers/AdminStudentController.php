@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 
 class AdminStudentController extends Controller
@@ -38,7 +40,7 @@ public function store(Request $request)
         'student_id' => ['required', 'string', 'max:255', 'unique:users,student_id'],
         'name' => ['required', 'string', 'max:255'],
         'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-        'programme' => ['required', 'in:SVM,DVM'],
+        'programme' => ['required', 'string', Rule::in(array_keys(config('academic.programmes')))],
         'course' => ['required', 'string', 'max:255'],
         'semester' => ['required', 'string', 'max:255'],
         'password' => ['required', 'confirmed', Rules\Password::defaults()],
@@ -85,6 +87,16 @@ public function update(Request $request, User $user)
 {
     abort_unless($user->role === 'student', 404);
 
+    // An unchanged field is excluded from the write, preserving even legacy blanks
+    // and whitespace that TrimStrings/ConvertEmptyStringsToNull remove on input.
+    $unchangedAcademic = function (string $field) use ($request, $user): bool {
+        $existing = $user->getAttribute($field);
+        $normalized = is_string($existing) ? Str::trim($existing) : $existing;
+        $normalized = $normalized === '' ? null : $normalized;
+
+        return $request->input($field) === $existing || $request->input($field) === $normalized;
+    };
+
     $validated = $request->validate([
         'student_id' => [
             'required',
@@ -106,15 +118,19 @@ public function update(Request $request, User $user)
             'unique:users,email,' . $user->id,
         ],
         'programme' => [
-    'required',
-    'in:SVM,DVM',
-],
+            Rule::excludeIf(fn () => $unchangedAcademic('programme')),
+            'sometimes', 'required', 'string', Rule::in(array_keys(config('academic.programmes'))),
+        ],
         'course' => [
+            Rule::excludeIf(fn () => $unchangedAcademic('course')),
+            'sometimes',
             'required',
             'string',
             'max:255',
         ],
         'semester' => [
+            Rule::excludeIf(fn () => $unchangedAcademic('semester')),
+            'sometimes',
             'required',
             'string',
             'max:255',

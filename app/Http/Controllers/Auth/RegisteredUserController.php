@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -34,8 +35,9 @@ class RegisteredUserController extends Controller
     'student_id' => ['required', 'unique:'.User::class],
     'name' => ['required', 'string', 'max:255'],
     'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+    'programme' => ['required', 'string', Rule::in(array_keys(config('academic.programmes')))],
     'course' => ['required', 'string', 'max:255'],
-    'semester' => ['required'],
+    'semester' => ['required', 'string', 'max:255'],
     'password' => ['required', 'confirmed', Rules\Password::defaults()],
 ]);
 
@@ -43,6 +45,7 @@ class RegisteredUserController extends Controller
     'student_id' => $request->student_id,
     'name' => $request->name,
     'email' => $request->email,
+    'programme' => $request->programme,
     'course' => $request->course,
     'semester' => $request->semester,
     'role' => 'student',
