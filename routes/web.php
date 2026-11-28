@@ -10,6 +10,7 @@ use App\Http\Controllers\ProductivityReportController;
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\StudentMonitoringController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\StudyPlannerController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\PenguinController;
 use App\Http\Controllers\AdminStudentController;
@@ -49,6 +50,9 @@ Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth', 'active-account', 'verified', 'role:student'])->group(function () {
+    Route::get('/study-planner', [StudyPlannerController::class, 'index'])->name('study-planner.index');
+    Route::post('/study-planner/preview', [StudyPlannerController::class, 'preview'])->name('study-planner.preview');
+
     Route::patch('/profile/emotion-reminder', [ProfileController::class, 'updateEmotionReminder'])
         ->name('profile.emotion-reminder.update');
     Route::get('/moods/create', [MoodController::class, 'create'])->name('moods.create');

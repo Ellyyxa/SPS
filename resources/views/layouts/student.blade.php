@@ -5,8 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ $title ?? config('app.name', 'SPS') }}</title>
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
+        @unless ($offlinePage ?? false)
+            <link rel="preconnect" href="https://fonts.bunny.net">
+            <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
+        @endunless
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="student-shell font-sans antialiased">
@@ -32,6 +34,7 @@
                 <nav class="mt-10 space-y-2 px-4" aria-label="Student navigation">
                     <a href="{{ route('dashboard') }}" class="student-nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}"><x-student-icon name="dashboard" />Dashboard</a>
                     <a href="{{ route('tasks.index') }}" class="student-nav-link {{ request()->routeIs('tasks.*') ? 'is-active' : '' }}"><x-student-icon name="tasks" />Task</a>
+                    <a href="{{ route('study-planner.index') }}" class="student-nav-link {{ request()->routeIs('study-planner.*') ? 'is-active' : '' }}"><x-student-icon name="calendar" />Study Planner</a>
                     <a href="{{ route('calendar') }}" class="student-nav-link {{ request()->routeIs('calendar') ? 'is-active' : '' }}"><x-student-icon name="calendar" />Calendar</a>
                     @php($unreadNotificationCount = auth()->user()?->notifications()->where('is_read', false)->count() ?? 0)
                     <a href="{{ route('notifications.index') }}" class="student-nav-link {{ request()->routeIs('notifications.*') ? 'is-active' : '' }}"><x-student-icon name="notifications" /><span>Notification</span>@if($unreadNotificationCount)<span class="student-notification-badge" aria-label="{{ $unreadNotificationCount }} unread notifications">{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>@endif</a>
