@@ -13,25 +13,28 @@ class AdminController extends Controller
     {
         $totalStudents = User::where('role', 'student')->count();
 
-        $totalTasks = Task::count();
+        $studentTasks=Task::whereHas('user',fn($query)=>$query->where('role','student'));
+        $studentMoods=Mood::whereHas('user',fn($query)=>$query->where('role','student'));
+        $totalTasks = (clone $studentTasks)->count();
 
-        $completedTasks = Task::where('status', 'Completed')->count();
+        $completedTasks = (clone $studentTasks)->where('status', 'Completed')->count();
 
-        $pendingTasks = Task::where('status', 'Pending')->count();
+        $pendingTasks = (clone $studentTasks)->where('status', 'Pending')->count();
 
         $totalNotifications = Notification::count();
 
-        $todayMoods = Mood::whereDate('date', today())->count();
+        $todayMoods = (clone $studentMoods)->whereDate('date', today('Asia/Kuala_Lumpur'))->count();
 
         $taskCompletion = [
             'completed' => $completedTasks,
             'pending' => $pendingTasks,
         ];
-        $todayMoodDistribution = Mood::whereDate('date', today())
+        $todayMoodDistribution = (clone $studentMoods)->whereDate('date', today('Asia/Kuala_Lumpur'))
             ->selectRaw('mood, count(*) as total')
             ->groupBy('mood')
             ->pluck('total', 'mood');
         $recentMoods = Mood::with('user:id,name,student_id,profile_photo_path')
+            ->select(['moods.id', 'moods.user_id', 'moods.mood', 'moods.date'])
             ->whereHas('user', fn ($query) => $query->where('role', 'student'))
             ->latest('date')
             ->latest('id')

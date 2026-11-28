@@ -116,9 +116,6 @@
             <span>
                 <strong>{{ $mood->mood }}</strong>
 
-                <small class="block">
-                    {{ $mood->note ?: 'No note' }}
-                </small>
             </span>
 
             <small>

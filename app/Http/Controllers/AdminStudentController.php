@@ -71,7 +71,8 @@ public function store(Request $request)
             'tasks as completed_tasks' => fn ($query) => $query->where('status', 'Completed'),
             'tasks as pending_tasks' => fn ($query) => $query->where('status', 'Pending'),
         ]);
-        $moods = $user->moods()->latest('date')->latest('id')->take(12)->get();
+        $moods = $user->moods()->select(['id', 'user_id', 'mood', 'date'])
+            ->latest('date')->latest('id')->take(12)->get();
 
         return view('admin.students.show', compact('user', 'moods'));
     }

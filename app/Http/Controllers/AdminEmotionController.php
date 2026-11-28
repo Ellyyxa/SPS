@@ -6,6 +6,7 @@ use App\Models\Mood;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AdminEmotionController extends Controller
@@ -17,7 +18,7 @@ class AdminEmotionController extends Controller
             'date' => ['exclude_if:period,7,30,year,custom', 'nullable', 'date_format:Y-m-d', 'before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
             'start_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d'],
             'end_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d', 'after_or_equal:start_date', 'before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
-            'programme' => ['nullable', 'string', 'in:SVM,DVM'],
+            'programme' => ['nullable', 'string', Rule::in(array_keys(config('academic.programmes')))],
             'course' => ['nullable', 'string', 'max:255'],
             'semester' => ['nullable', 'string', 'max:255'],
         ]);
@@ -98,13 +99,23 @@ class AdminEmotionController extends Controller
         return view('admin.emotions.index', compact('moods', 'distribution', 'overview', 'selectedDate', 'asOf', 'courses', 'semesters', 'period', 'start', 'end', 'entries', 'analytics'));
     }
 
-    public function show(User $user)
+    public function show(Request $request, User $user)
     {
         abort_unless($user->role === 'student', 404);
-        $moods = $user->moods()->select(['id', 'user_id', 'mood', 'date'])
-            ->latest('date')->latest('id')->get();
-        $trend = $moods->sortBy('date')->values()->map(fn ($mood) => ['date' => $mood->date->toDateString(), 'mood' => $mood->mood]);
+        $filters=$request->validate([
+            'start_date'=>['nullable','date_format:Y-m-d','before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
+            'end_date'=>['nullable','date_format:Y-m-d','before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
+        ]);
+        $end=Carbon::parse($filters['end_date']??today('Asia/Kuala_Lumpur')->toDateString(),'Asia/Kuala_Lumpur')->startOfDay();
+        $start=isset($filters['start_date'])?Carbon::parse($filters['start_date'],'Asia/Kuala_Lumpur')->startOfDay():$end->copy()->subDays(29);
+        if ($end->lt($start) || $end->gt($start->copy()->addYearsNoOverflow(5)->subDay())) {
+            throw ValidationException::withMessages(['end_date'=>'Choose an end date on or after the start date, with a maximum range of five years.']);
+        }
+        $query=$user->moods()->where('date','>=',$start->toDateString())->where('date','<',$end->copy()->addDay()->toDateString());
+        $counts=(clone $query)->selectRaw('mood, count(*) as total')->groupBy('mood')->pluck('total','mood');
+        $distribution=collect(['Happy','Neutral','Sad','Stress','Angry'])->mapWithKeys(fn($mood)=>[$mood=>(int)($counts[$mood]??0)]);
+        $moods=(clone $query)->select(['id','user_id','mood','date'])->latest('date')->latest('id')->paginate(15)->withQueryString();
 
-        return view('admin.emotions.show', compact('user', 'moods', 'trend'));
+        return view('admin.emotions.show',compact('user','moods','distribution','start','end'));
     }
 }

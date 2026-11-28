@@ -7,6 +7,8 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\MoodController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ProductivityReportController;
+use App\Http\Controllers\AdminReportController;
+use App\Http\Controllers\StudentMonitoringController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\PenguinController;
@@ -60,6 +62,15 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 
     Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])
         ->name('admin.dashboard');
+
+    Route::get('/admin/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
+    Route::get('/admin/reports/print', [AdminReportController::class, 'print'])->name('admin.reports.print');
+    Route::get('/admin/reports/excel', [AdminReportController::class, 'excel'])->name('admin.reports.excel');
+
+    Route::get('/admin/reports/students', [StudentMonitoringController::class, 'index'])->name('admin.reports.students.index');
+    Route::get('/admin/reports/students/{student}', [StudentMonitoringController::class, 'show'])->whereNumber('student')->name('admin.reports.students.show');
+    Route::get('/admin/reports/students/{student}/print', [StudentMonitoringController::class, 'print'])->whereNumber('student')->name('admin.reports.students.print');
+    Route::get('/admin/reports/students/{student}/excel', [StudentMonitoringController::class, 'excel'])->whereNumber('student')->name('admin.reports.students.excel');
 
     Route::get('/admin/productivity', [ProductivityReportController::class, 'index'])
         ->name('admin.productivity');
