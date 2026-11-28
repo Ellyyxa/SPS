@@ -13,11 +13,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\PenguinController;
 use App\Http\Controllers\AdminStudentController;
+use App\Http\Controllers\AdminStudentImportController;
+use App\Http\Controllers\AdminStudentInvitationController;
 use App\Http\Controllers\AdminEmotionController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminProfileController;
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
 
     Route::resource('tasks', TaskController::class);
 
@@ -32,33 +34,33 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'active-account', 'verified'])
     ->name('dashboard');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
     Route::get('/my-penguin', [PenguinController::class, 'index'])
     ->name('penguin');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-Route::middleware(['auth', 'verified', 'role:student'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'role:student'])->group(function () {
     Route::patch('/profile/emotion-reminder', [ProfileController::class, 'updateEmotionReminder'])
         ->name('profile.emotion-reminder.update');
     Route::get('/moods/create', [MoodController::class, 'create'])->name('moods.create');
     Route::post('/moods', [MoodController::class, 'store'])->name('moods.store');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
     Route::resource('moods', MoodController::class)->except(['create', 'store']);
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 });
 
-Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'role:admin'])->group(function () {
 
     Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])
         ->name('admin.dashboard');
@@ -84,11 +86,23 @@ Route::get('/admin/students/create', [AdminStudentController::class, 'create'])
 Route::post('/admin/students', [AdminStudentController::class, 'store'])
     ->name('admin.students.store');
 
+    Route::prefix('/admin/students/import')->name('admin.students.import.')->controller(AdminStudentImportController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/template', 'template')->name('template');
+        Route::get('/template.xlsx', 'excelTemplate')->name('template.xlsx');
+        Route::post('/preview', 'preview')->middleware('throttle:10,1')->name('preview');
+        Route::post('/errors', 'errors')->middleware('throttle:10,1')->name('errors');
+        Route::post('/confirm', 'confirm')->middleware('throttle:10,1')->name('confirm');
+    });
+
 Route::get('/admin/students/{user}', [AdminStudentController::class, 'show'])
     ->name('admin.students.show');
 
     Route::get('/admin/emotions', [AdminEmotionController::class, 'index'])->name('admin.emotions.index');
     Route::get('/admin/emotions/{user}', [AdminEmotionController::class, 'show'])->name('admin.emotions.show');
+
+        Route::post('/admin/students/{user}/activation-invitation', [AdminStudentInvitationController::class, 'store'])
+        ->middleware('throttle:10,1')->name('admin.students.activation-invitation');
 
     Route::get('/admin/students/{user}/edit', [AdminStudentController::class, 'edit'])
     ->name('admin.students.edit');

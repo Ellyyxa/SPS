@@ -17,9 +17,10 @@
         </p>
     </div>
 
-    <a href="{{ route('admin.students.create') }}" class="admin-button">
-        + Add Student
-    </a>
+    <div class="flex flex-wrap gap-3">
+        <a href="{{ route('admin.students.import.index') }}" class="admin-button">Import Students</a>
+        <a href="{{ route('admin.students.create') }}" class="admin-button">+ Add Student</a>
+    </div>
 </div>
 
 
@@ -182,6 +183,10 @@
                         </th>
 
                         <th class="px-6 py-4">
+                            Status
+                        </th>
+
+                        <th class="px-6 py-4">
                             Tasks
                         </th>
 
@@ -267,6 +272,10 @@
 
                             </td>
 
+
+                            <td class="px-6 py-5 text-sm font-semibold">
+                                {{ $student->hasActiveAccount() ? 'Active' : 'Pending Activation' }}
+                            </td>
 
                             {{-- Tasks --}}
                             <td class="px-6 py-5">

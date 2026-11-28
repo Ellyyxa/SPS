@@ -40,6 +40,10 @@
         </p>
 
         <dl class="mt-5 space-y-3">
+            <div>
+                <dt class="font-bold text-slate-500">Account status</dt>
+                <dd>{{ $user->hasActiveAccount() ? 'Active' : 'Pending Activation' }}</dd>
+            </div>
 
             <div>
                 <dt class="font-bold text-slate-500">
@@ -72,6 +76,14 @@
 </div>
 
         </dl>
+
+        @if ($user->isPendingStudent())
+            <p class="mt-5 text-sm text-slate-600">The student must set their password using an individual invitation before signing in. A new invitation invalidates the previous link.</p>
+            <form method="POST" action="{{ route('admin.students.activation-invitation', $user) }}" class="mt-3">
+                @csrf
+                <button class="admin-button" type="submit">Send activation invitation</button>
+            </form>
+        @endif
 
     </section>
 

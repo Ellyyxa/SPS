@@ -12,3 +12,6 @@ Schedule::command('sps:send-task-due-reminders')->dailyAt('08:00')->withoutOverl
 
 Schedule::command('sps:send-evening-emotion-reminders')
     ->timezone('Asia/Kuala_Lumpur')->dailyAt('20:30')->withoutOverlapping();
+
+Schedule::command('sps:purge-student-roster-previews')->everyMinute()->withoutOverlapping();
+Schedule::command('auth:clear-resets student_activation')->hourly()->withoutOverlapping();

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\StudentActivation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
@@ -138,7 +141,20 @@ public function update(Request $request, User $user)
         ],
     ]);
 
-    $user->update($validated);
+    DB::transaction(function () use ($user, $validated) {
+        $student = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+        abort_unless($student->role === 'student', 404);
+        if ($student->isPendingStudent() && isset($validated['email']) && $validated['email'] !== $student->email) {
+            Password::broker(StudentActivation::BROKER)->deleteToken($student);
+        }
+        $student->fill($validated);
+        if ($student->isDirty('email')) {
+            $student->email_verified_at = null;
+        }
+        if (! $student->saveOrFail()) {
+            throw new \RuntimeException('Student account update could not be saved.');
+        }
+    });
 
     return redirect()
         ->route('admin.students.show', $user)

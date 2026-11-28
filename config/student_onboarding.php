@@ -1,0 +1,6 @@
+<?php
+
+return [
+    'import_enabled' => env('STUDENT_IMPORT_ENABLED', false),
+    'activation_mailer' => env('STUDENT_ACTIVATION_MAILER'),
+];

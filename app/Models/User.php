@@ -26,7 +26,24 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['evening_emotion_reminder' => false];
+    public const ACCOUNT_ACTIVE = 'active';
+
+    public const ACCOUNT_PENDING = 'pending_activation';
+
+    public function hasActiveAccount(): bool
+    {
+        return $this->account_status === self::ACCOUNT_ACTIVE;
+    }
+
+    public function isPendingStudent(): bool
+    {
+        return $this->role === 'student' && $this->account_status === self::ACCOUNT_PENDING;
+    }
+
+    protected $attributes = [
+        'account_status' => self::ACCOUNT_ACTIVE,
+        'evening_emotion_reminder' => false,
+    ];
 
     protected function casts(): array
     {
