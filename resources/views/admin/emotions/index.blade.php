@@ -24,7 +24,7 @@
     @endforeach
     @if($period !== 'date')<section class="admin-stat"><h2 class="text-sm font-bold text-slate-600">Total check-in entries in period</h2><p>{{ $entries }}</p></section>@endif
 </div>
-<p class="my-4 text-sm text-slate-600">Check-ins are optional. No check-in recorded is not an emotion category or evidence of emotional distress.</p>
+<p class="my-4 text-sm text-slate-600">A missing check-in does not indicate an emotion category or emotional distress.</p>
 <section class="admin-card p-5">
     <h2 class="font-extrabold">Mood category entries — selected period</h2>
     <p class="mt-1 text-sm text-slate-600">One entry per student per represented date. Categories are not diagnoses or wellbeing scores.</p>

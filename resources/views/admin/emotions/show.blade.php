@@ -2,7 +2,7 @@
 @section('content')
 <a href="{{ route('admin.emotions.index') }}" class="text-sm font-bold text-purple-800">← Emotion Analysis</a>
 <h1 class="student-page-title mt-3">{{ $user->name }}’s emotions</h1>
-<p class="mt-2 text-sm text-slate-600">{{ $start->format('d M Y') }} – {{ $end->format('d M Y') }} · Malaysia calendar dates. Check-ins are optional; missing records are not evidence of distress.</p>
+<p class="mt-2 text-sm text-slate-600">{{ $start->format('d M Y') }} – {{ $end->format('d M Y') }} · Malaysia calendar dates. Missing records do not indicate emotional distress.</p>
 <form method="GET" action="{{ route('admin.emotions.show',$user) }}" class="admin-card mt-6 grid gap-4 p-5 sm:grid-cols-3">
 <label class="text-sm font-bold">Start date<input type="date" name="start_date" value="{{ old('start_date', $start->toDateString()) }}" max="{{ today('Asia/Kuala_Lumpur')->toDateString() }}" class="admin-input mt-2 w-full"></label>
 <label class="text-sm font-bold">End date<input type="date" name="end_date" value="{{ old('end_date', $end->toDateString()) }}" max="{{ today('Asia/Kuala_Lumpur')->toDateString() }}" class="admin-input mt-2 w-full"><span class="block mt-1 text-xs font-normal">Maximum five years.</span></label>

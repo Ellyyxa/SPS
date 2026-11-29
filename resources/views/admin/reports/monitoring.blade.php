@@ -3,7 +3,7 @@
 <div class="mb-6">
     <p class="text-sm font-bold uppercase tracking-[.18em] text-purple-700">Restricted admin access</p>
     <h1 class="student-page-title mt-1">Student Monitoring</h1>
-    <p class="mt-2 text-sm text-slate-600">Current student accounts and recorded check-ins by represented date. Check-ins are optional.</p>
+    <p class="mt-2 text-sm text-slate-600">Current student accounts and recorded check-ins by represented date.</p>
     <a class="admin-button-secondary mt-3" href="{{ route('admin.reports.index') }}">Aggregate reports</a>
 </div>
 <section class="admin-card p-5">
@@ -17,7 +17,7 @@
         <tbody>
         @forelse($students as $student)
             <tr><td>{{ $student->name }}</td><td>{{ $student->student_id ?? 'Not recorded' }}</td><td>{{ $student->programme ?? 'Not recorded' }}</td><td>{{ $student->course ?? 'Not recorded' }}</td><td>{{ $student->semester ?? 'Not recorded' }}</td><td>{{ $student->check_in_count }}</td>
-                <td><a class="font-bold text-purple-800 underline" href="{{ route('admin.reports.students.show', ['student' => $student->id] + $filters) }}">Preview <span class="sr-only">{{ $student->name }} report</span></a></td></tr>
+                <td><a class="relative font-bold text-purple-800 underline" href="{{ route('admin.reports.students.show', ['student' => $student->id] + $filters) }}">Preview <span class="sr-only">{{ $student->name }} report</span></a></td></tr>
         @empty
             <tr><td colspan="7">No current student accounts match these filters. Check the search and academic filters.</td></tr>
         @endforelse

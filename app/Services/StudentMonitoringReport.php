@@ -80,7 +80,7 @@ class StudentMonitoringReport
                 'last_date' => $available->last_date ? substr($available->last_date, 0, 10) : null,
             ],
             'definitions' => [
-                'participation' => 'Recorded check-in days / inclusive calendar days in the selected period. This is not an attendance, compliance or historical-enrollment measure. Check-ins are optional.',
+                'participation' => 'Recorded check-in days / inclusive calendar days in the selected period. This is not an attendance, compliance or historical-enrollment measure.',
                 'moods' => 'History uses represented mood dates in Asia/Kuala_Lumpur. Missing dates are unrecorded days, not negative emotions or evidence of distress.',
                 'tasks' => 'Tasks due within the selected period, grouped by current status at generation. Current completion = completed / total due tasks. updated_at is not a completion date; this is not historical completion activity.',
                 'privacy' => 'Restricted admin preview. No mood notes, passwords, email addresses or task descriptions are included. Identifiable exports require separate college-approved authorization.',
