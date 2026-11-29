@@ -9,6 +9,7 @@ beforeEach(function () {
     $this->withoutVite();
     $this->travelTo(Carbon::parse('2026-11-28 02:00:00', 'UTC'));
     $this->student = User::factory()->create(['role' => 'student']);
+    $this->student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
 });
 
 function studyPlannerInput(array $overrides = []): array
@@ -115,6 +116,7 @@ test('Kuala Lumpur midnight determines overdue status and the seven-day horizon'
     $this->travelTo(Carbon::parse('2026-11-28 15:59:59', 'UTC'));
     expect($preview()['overdue'])->toBe([]);
     $this->travelTo(Carbon::parse('2026-11-28 16:00:00', 'UTC'));
+    $this->student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $plan = $preview();
     expect($plan['days'])->toHaveCount(7)
         ->and($plan['days'][0]['date']->toDateString())->toBe('2026-11-29')

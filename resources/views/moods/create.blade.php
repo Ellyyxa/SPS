@@ -40,9 +40,11 @@
             <div class="mt-8 text-center">
                 <div class="flex flex-wrap justify-center gap-3">
                     <button type="submit" data-checkin-save @disabled($cannotSubmit) class="student-button min-w-52 disabled:cursor-not-allowed disabled:opacity-50">Save mood</button>
-                    <a href="{{ route('dashboard') }}" class="student-button-secondary">Not Now</a>
+                    @if ($checkInDates->firstWhere('label', 'Today')['recorded'])
+                        <a href="{{ route('dashboard') }}" class="student-button-secondary">Back to dashboard</a>
+                    @endif
                 </div>
-                <p class="mt-3 text-xs font-semibold text-slate-500">Check-in is optional. You can save one mood each day.</p>
+                <p class="mt-3 text-xs font-semibold text-slate-500">Record a mood for today to access the student application. You can save one mood per date.</p>
             </div>
         </form>
     </div>

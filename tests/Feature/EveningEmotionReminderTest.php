@@ -24,6 +24,7 @@ test('reminder preference defaults to off in memory and in the database', functi
     $student = User::factory()->create(['role' => 'student']);
     expect($student->evening_emotion_reminder)->toBeFalse()
         ->and($student->fresh()->evening_emotion_reminder)->toBeFalse();
+    $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $this->actingAs($student)->get(route('profile.edit'))->assertOk()->assertSee('Evening Emotion Reminder');
     $this->artisan('sps:send-evening-emotion-reminders')->assertSuccessful();
     expect(Notification::count())->toBe(0);
@@ -31,6 +32,7 @@ test('reminder preference defaults to off in memory and in the database', functi
 
 test('students can enable and disable their own reminder preference', function () {
     $student = User::factory()->create(['role' => 'student']);
+    $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $this->actingAs($student)->patch(route('profile.emotion-reminder.update'), ['evening_emotion_reminder' => '1'])
         ->assertRedirect(route('profile.edit'))->assertSessionHas('status', 'emotion-reminder-updated');
     expect($student->fresh()->evening_emotion_reminder)->toBeTrue();
@@ -44,6 +46,7 @@ test('students can enable and disable their own reminder preference', function (
 test('submitted ownership fields cannot change another students preference', function () {
     $student = User::factory()->create(['role' => 'student']);
     $other = User::factory()->create(['role' => 'student']);
+    $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $this->actingAs($student)->patch(route('profile.emotion-reminder.update'), [
         'user_id' => $other->id, 'id' => $other->id, 'role' => 'admin', 'evening_emotion_reminder' => true,
     ])->assertRedirect(route('profile.edit'));
@@ -61,6 +64,7 @@ test('guests and admins cannot update student reminder preferences', function ()
 
 test('invalid or missing preference is rejected without enabling reminders', function ($input) {
     $student = User::factory()->create(['role' => 'student']);
+    $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $this->actingAs($student)->patch(route('profile.emotion-reminder.update'), $input)
         ->assertSessionHasErrors('evening_emotion_reminder');
     expect($student->fresh()->evening_emotion_reminder)->toBeFalse();
@@ -94,8 +98,9 @@ test('reruns and opt-out then opt-in do not duplicate the same days reminder', f
     $student = User::factory()->create(['role' => 'student', 'evening_emotion_reminder' => true]);
     $this->artisan('sps:send-evening-emotion-reminders')->assertSuccessful();
     $this->artisan('sps:send-evening-emotion-reminders')->assertSuccessful();
-    $this->actingAs($student)->patch(route('profile.emotion-reminder.update'), ['evening_emotion_reminder' => false]);
-    $this->patch(route('profile.emotion-reminder.update'), ['evening_emotion_reminder' => true]);
+    $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
+    $student->update(['evening_emotion_reminder' => false]);
+    $student->update(['evening_emotion_reminder' => true]);
     $this->artisan('sps:send-evening-emotion-reminders')->assertSuccessful();
     expect(Notification::count())->toBe(1);
 });
@@ -130,6 +135,9 @@ test('notification links to check-in and other students cannot see it or change 
     $other = User::factory()->create(['role' => 'student']);
     $this->artisan('sps:send-evening-emotion-reminders')->assertSuccessful();
     $notification = Notification::sole();
+    foreach ([$student, $other] as $user) {
+        $user->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
+    }
     $this->actingAs($other)->get(route('notifications.index'))->assertOk()->assertDontSee('Evening Emotion Check-in');
     expect((bool) $notification->fresh()->is_read)->toBeFalse();
     $this->actingAs($student)->get(route('notifications.index'))->assertOk()

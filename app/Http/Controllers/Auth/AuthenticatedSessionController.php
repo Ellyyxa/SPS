@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureStudentMoodCheckIn;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,11 +23,15 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, EnsureStudentMoodCheckIn $checkIn): RedirectResponse
     {
         $request->authenticate();
 
         $request->session()->regenerate();
+
+        if ($checkIn->requiredFor($request->user())) {
+            return redirect()->route('moods.create');
+        }
 
         return redirect()->route(
             $request->user()->role === 'admin' ? 'admin.dashboard' : 'dashboard'

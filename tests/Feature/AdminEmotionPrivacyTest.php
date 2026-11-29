@@ -101,6 +101,7 @@ test('individual admin histories remain scoped to the selected student', functio
 });
 
 test('student can still read own notes but never another students notes', function () {
+    $this->other->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $this->actingAs($this->student)->get(route('moods.index'))->assertOk()
         ->assertSee('PRIVATE_A_DO_NOT_DISCLOSE')->assertDontSee('PRIVATE_B_DO_NOT_DISCLOSE');
     $this->actingAs($this->other)->get(route('moods.index'))->assertOk()

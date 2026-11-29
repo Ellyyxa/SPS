@@ -306,6 +306,24 @@
                                 >
                                     View
                                 </a>
+                                <div x-data class="mt-2 inline-block">
+                                    <button type="button" @click="$refs.deletion.showModal()" class="rounded-xl bg-red-50 px-4 py-2 text-sm font-bold text-red-800">Delete</button>
+                                    <dialog x-ref="deletion" aria-labelledby="delete-student-{{ $student->id }}" class="m-auto w-[90vw] max-w-md rounded-2xl p-6 text-left shadow-xl backdrop:bg-slate-900/60">
+                                        <h2 id="delete-student-{{ $student->id }}" class="text-lg font-bold">Delete student account?</h2>
+                                        <p class="mt-2 break-words">{{ $student->name }} · Student ID {{ $student->student_id ?? 'Unavailable' }}</p>
+                                        <p class="mt-2 text-sm text-red-800">Deletion is permanent. Tasks, mood history, and progress for this student will be removed.</p>
+                                        <div class="mt-5 flex flex-wrap justify-end gap-3">
+                                            <form method="dialog">
+                                                <button autofocus class="rounded-xl bg-slate-100 px-4 py-2">Cancel</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('admin.students.destroy', $student) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded-xl bg-red-700 px-4 py-2 font-bold text-white">Delete permanently</button>
+                                            </form>
+                                        </div>
+                                    </dialog>
+                                </div>
 
                             </td>
 

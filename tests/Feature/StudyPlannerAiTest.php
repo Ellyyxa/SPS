@@ -24,6 +24,7 @@ beforeEach(function () {
         'role' => 'student', 'name' => 'Private Student Identity', 'email' => 'private-student@example.test',
         'student_id' => 'PRIVATE-STUDENT-ID',
     ]);
+    $this->student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
 });
 
 function aiPlannerInput(array $overrides = []): array

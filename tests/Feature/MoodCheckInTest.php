@@ -126,11 +126,11 @@ test('failed gamification rolls back the mood and qualifying day', function () {
         ->and(GamificationStreakDay::count())->toBe(0);
 });
 
-test('Not Now dashboard navigation creates no mood or XP reward', function () {
-    $this->actingAs($this->student)->get(route('dashboard'))->assertOk();
+test('blocked dashboard navigation creates no mood or XP reward', function () {
+    $this->actingAs($this->student)->get(route('dashboard'))->assertRedirect(route('moods.create'));
     expect($this->student->moods()->count())->toBe(0)
         ->and($this->student->xpTransactions()->count())->toBe(0)
-        ->and($this->student->gamificationProfile->total_xp)->toBe(0);
+        ->and($this->student->gamificationProfile()->exists())->toBeFalse();
     $progress = app(GamificationService::class)->progress($this->student);
     expect($progress['level']['number'])->toBe(1)->and($progress['percent'])->toBe(0.0);
 });
@@ -159,11 +159,12 @@ test('task completion XP stays idempotent and shares the same daily streak', fun
     $this->actingAs($this->student)->post(route('moods.store'), ['date' => '2026-10-31', 'mood' => 'Happy'])
         ->assertRedirect(route('dashboard'))->assertSessionHasNoErrors()->assertSessionHas('success');
     expect($this->student->xpTransactions()->sum('xp_amount'))->toBe(5);
-    $this->patch(route('tasks.complete', $task))->assertRedirect(route('tasks.index'));
-    $this->patch(route('tasks.complete', $task))->assertRedirect(route('tasks.index'));
-    expect($this->student->xpTransactions()->sum('xp_amount'))->toBe(50);
+    $this->patch(route('tasks.complete', $task))->assertRedirect(route('moods.create'));
     $this->post(route('moods.store'), ['date' => '2026-11-01', 'mood' => 'Happy'])
         ->assertRedirect(route('dashboard'))->assertSessionHasNoErrors()->assertSessionHas('success');
+    expect($this->student->xpTransactions()->sum('xp_amount'))->toBe(10);
+    $this->patch(route('tasks.complete', $task))->assertRedirect(route('tasks.index'));
+    $this->patch(route('tasks.complete', $task))->assertRedirect(route('tasks.index'));
     // Inspect persisted ledger/profile, rather than accepting a stale relationship value.
     expect($this->student->xpTransactions()->sum('xp_amount'))->toBe(55)
         ->and($this->student->gamificationProfile()->firstOrFail()->total_xp)->toBe(55);

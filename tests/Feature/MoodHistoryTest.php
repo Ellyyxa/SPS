@@ -31,6 +31,7 @@ test('7 and 30 day filters include their Malaysian calendar boundaries', functio
 ]);
 
 test('missing days have explicit null moods and no invented category', function () {
+    $this->student->moods()->create(['date' => '2027-01-03', 'mood' => 'Neutral']);
     $this->student->moods()->create(['date' => '2026-12-28', 'mood' => 'Happy']);
     $this->student->moods()->create(['date' => '2026-12-30', 'mood' => 'Sad']);
     $response = $this->actingAs($this->student)->get(route('moods.index'))->assertOk();
@@ -39,7 +40,7 @@ test('missing days have explicit null moods and no invented category', function 
         ->and($series[1]['date'])->toBe('2026-12-29')
         ->and($series[1]['mood'])->toBeNull()
         ->and($series[2]['mood'])->toBe('Sad')
-        ->and($series[6]['mood'])->toBeNull();
+        ->and($series[5]['mood'])->toBeNull()->and($series[6]['mood'])->toBe('Neutral');
 });
 
 test('this year excludes earlier years and uses monthly category counts', function () {
@@ -56,6 +57,7 @@ test('this year excludes earlier years and uses monthly category counts', functi
 });
 
 test('custom history orders represented dates across years rather than creation timestamps', function () {
+    $this->student->moods()->create(['date' => '2027-01-03', 'mood' => 'Neutral']);
     $older = $this->student->moods()->create(['date' => '2025-12-31', 'mood' => 'Happy', 'note' => 'Older reflection']);
     $older->forceFill(['created_at' => '2027-01-03 00:00:00'])->save();
     $newer = $this->student->moods()->create(['date' => '2026-01-01', 'mood' => 'Sad']);
@@ -69,6 +71,7 @@ test('custom history orders represented dates across years rather than creation 
 });
 
 test('custom ranges reject missing invalid reversed future and excessive ranges', function ($query, $field) {
+    $this->student->moods()->create(['date' => '2027-01-03', 'mood' => 'Neutral']);
     $this->actingAs($this->student)->from(route('moods.index'))->get(route('moods.index', $query))
         ->assertRedirect(route('moods.index'))->assertSessionHasErrors($field);
 })->with([
@@ -83,11 +86,11 @@ test('custom ranges reject missing invalid reversed future and excessive ranges'
 test('student history and chart never include another students records or notes', function () {
     $other = User::factory()->create(['role' => 'student']);
     $other->moods()->create(['date' => '2027-01-03', 'mood' => 'Angry', 'note' => 'PRIVATE OTHER STUDENT NOTE']);
-    $this->student->moods()->create(['date' => '2027-01-02', 'mood' => 'Happy', 'note' => 'My private note']);
+    $this->student->moods()->create(['date' => '2027-01-03', 'mood' => 'Happy', 'note' => 'My private note']);
     $response = $this->actingAs($this->student)->get(route('moods.index'))
         ->assertOk()->assertDontSee('PRIVATE OTHER STUDENT NOTE')->assertSee('My private note');
     expect($response->viewData('moods')->total())->toBe(1)
-        ->and(collect($response->viewData('historyChart')['series'])->pluck('mood')->filter()->all())->toBe([5 => 'Happy'])
+        ->and(collect($response->viewData('historyChart')['series'])->pluck('mood')->filter()->all())->toBe([6 => 'Happy'])
         ->and(json_encode($response->viewData('historyChart')))->not->toContain('My private note', 'PRIVATE OTHER STUDENT NOTE');
 });
 
@@ -106,6 +109,7 @@ test('history is paginated while chart covers only the bounded selected period',
 });
 
 test('multi-year custom chart contains bounded monthly summaries rather than raw history', function () {
+    $this->student->moods()->create(['date' => '2027-01-03', 'mood' => 'Neutral']);
     $this->student->moods()->create(['date' => '2024-01-01', 'mood' => 'Happy']);
     $this->student->moods()->create(['date' => '2026-12-31', 'mood' => 'Sad']);
     $response = $this->actingAs($this->student)->get(route('moods.index', [
@@ -118,7 +122,7 @@ test('multi-year custom chart contains bounded monthly summaries rather than raw
         ->and($chart['series'][35]['counts']['Sad'])->toBe(1);
 });
 
-test('history is accessible without a mood today and guests remain blocked', function () {
+test('history requires a mood today and guests remain blocked', function () {
     $this->get(route('moods.index'))->assertRedirect(route('login'));
-    $this->actingAs($this->student)->get(route('moods.index'))->assertOk()->assertSee('No emotion history in this period.');
+    $this->actingAs($this->student)->get(route('moods.index'))->assertRedirect(route('moods.create'));
 });

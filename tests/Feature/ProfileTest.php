@@ -95,6 +95,7 @@ test('student can replace a profile photo without changing account or academic f
         'role' => 'student', 'student_id' => 'PHOTO-STUDENT', 'programme' => 'SVM',
         'course' => 'Recorded course', 'semester' => '3', 'profile_photo_path' => $previous,
     ]);
+    $user->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
     $original = $user->only(['name', 'email', 'student_id', 'programme', 'course', 'semester', 'role', 'email_verified_at']);
     $this->actingAs($user)->patch(route('profile.update'), [
         'profile_photo' => UploadedFile::fake()->image('avatar.png'),

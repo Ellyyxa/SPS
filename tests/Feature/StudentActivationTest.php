@@ -143,7 +143,7 @@ test('confirmation creates only pending students and individual mailed links act
 
     $this->postJson(route('student.activation.store'), $link + activationTestPassword())->assertUnprocessable()->assertDontSee($secret);
     $this->post(route('login'), ['email' => $two->email, 'password' => activationTestPassword()['password']])
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('moods.create'));
     $this->assertAuthenticatedAs($two);
 });
 
@@ -251,7 +251,7 @@ test('manual student creation and the database default keep existing-style accou
     $this->assertDatabaseCount('student_activation_tokens', 0);
     $this->post(route('logout'));
     $this->post(route('login'), ['email' => $manual->email, 'password' => activationTestPassword()['password']])
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('moods.create'));
     $this->assertAuthenticatedAs($manual);
 });
 
@@ -268,7 +268,7 @@ test('the migration gives a pre-existing account active access and protects pend
     $legacy = User::where('email', 'legacy@example.test')->sole();
     expect($legacy->hasActiveAccount())->toBeTrue();
     $this->post(route('login'), ['email' => $legacy->email, 'password' => 'Legacy-Password'])
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('moods.create'));
     $this->assertAuthenticatedAs($legacy);
 
     activationTestStudent();

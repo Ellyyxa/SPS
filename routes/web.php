@@ -20,7 +20,7 @@ use App\Http\Controllers\AdminEmotionController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AdminProfileController;
 
-Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'student.mood.checked'])->group(function () {
 
     Route::resource('tasks', TaskController::class);
 
@@ -35,31 +35,34 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'active-account', 'verified'])
+    ->middleware(['auth', 'active-account', 'verified', 'student.mood.checked'])
     ->name('dashboard');
 
-Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'student.mood.checked'])->group(function () {
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
     Route::get('/my-penguin', [PenguinController::class, 'index'])
     ->name('penguin');
 });
 
-Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'student.mood.checked'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-Route::middleware(['auth', 'active-account', 'verified', 'role:student'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'role:student', 'student.mood.checked'])->group(function () {
     Route::get('/study-planner', [StudyPlannerController::class, 'index'])->name('study-planner.index');
     Route::post('/study-planner/preview', [StudyPlannerController::class, 'preview'])->name('study-planner.preview');
 
     Route::patch('/profile/emotion-reminder', [ProfileController::class, 'updateEmotionReminder'])
         ->name('profile.emotion-reminder.update');
+});
+
+Route::middleware(['auth', 'active-account', 'verified', 'role:student'])->group(function () {
     Route::get('/moods/create', [MoodController::class, 'create'])->name('moods.create');
     Route::post('/moods', [MoodController::class, 'store'])->name('moods.store');
 });
 
-Route::middleware(['auth', 'active-account', 'verified'])->group(function () {
+Route::middleware(['auth', 'active-account', 'verified', 'student.mood.checked'])->group(function () {
     Route::resource('moods', MoodController::class)->except(['create', 'store']);
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 });
@@ -101,6 +104,8 @@ Route::post('/admin/students', [AdminStudentController::class, 'store'])
 
 Route::get('/admin/students/{user}', [AdminStudentController::class, 'show'])
     ->name('admin.students.show');
+
+    Route::delete('/admin/students/{user}', [AdminStudentController::class, 'destroy'])->name('admin.students.destroy');
 
     Route::get('/admin/emotions', [AdminEmotionController::class, 'index'])->name('admin.emotions.index');
     Route::get('/admin/emotions/{user}', [AdminEmotionController::class, 'show'])->name('admin.emotions.show');

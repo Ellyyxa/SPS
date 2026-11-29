@@ -7,6 +7,7 @@ use App\Services\StudentActivation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -64,6 +65,39 @@ public function store(Request $request)
         ->route('admin.students.show', $student)
         ->with('success', 'Student account created successfully.');
 }
+
+    public function destroy(User $user)
+    {
+        DB::transaction(function () use ($user) {
+            $student = User::whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            abort_unless($student->role === 'student', 404);
+
+            // Preserve authorization history and notifications sent to other users.
+            if (Schema::hasTable('support_staff_authorizations')) {
+                abort_if(DB::table('support_staff_authorizations')
+                    ->where('user_id', $student->id)
+                    ->orWhere('granted_by', $student->id)
+                    ->orWhere('revoked_by', $student->id)
+                    ->exists(), 409, 'This account is linked to institutional authorization history.');
+            }
+
+            // Lock task rows before checking for cross-user notification references.
+            $student->tasks()->getQuery()->toBase()->lockForUpdate()->pluck('id');
+            abort_if(DB::table('notifications')
+                ->where('user_id', '<>', $student->id)
+                ->where(fn ($query) => $query->where('admin_id', $student->id)
+                    ->orWhereIn('task_id', $student->tasks()->select('id')))
+                ->exists(), 409, 'This account is linked to notifications for other users.');
+
+            Password::broker(StudentActivation::BROKER)->deleteToken($student);
+            Password::broker()->deleteToken($student);
+            if (! $student->delete()) {
+                throw new \RuntimeException('Student account deletion could not be completed.');
+            }
+        });
+
+        return redirect()->route('admin.students.index')->with('success', 'Student account deleted.');
+    }
 
     public function show(User $user)
     {
