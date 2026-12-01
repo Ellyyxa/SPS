@@ -219,3 +219,111 @@ test('a task removed while AI is responding cannot appear in the final plan', fu
         ->assertDontSee('Removed During Generation');
     Http::assertSentCount(1);
 });
+
+
+const GEMINI_PLANNER_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent';
+
+test('Gemini uses its native structured endpoint and the same consent and privacy boundaries', function () {
+    config([
+        'study_planner.provider' => 'gemini',
+        'study_planner.model' => 'gemini-3.1-flash-lite',
+        'study_planner.endpoint' => 'https://untrusted.test/chat/completions',
+    ]);
+    aiPlannerTask($this->student);
+    Http::fake([GEMINI_PLANNER_ENDPOINT => Http::response(geminiPlannerResponse(
+        '{"sessions":[{"task_ref":0,"date":"2026-11-29","minutes":25},{"task_ref":0,"date":"2026-11-29","minutes":20},{"task_ref":0,"date":"2026-11-30","minutes":15}]}'
+    ))]);
+
+    $this->actingAs($this->student)->post(route('study-planner.preview'), aiPlannerInput(['ai_consent' => null]))
+        ->assertSessionHasErrors('ai_consent');
+    Http::assertNothingSent();
+
+    $response = $this->post(route('study-planner.preview'), aiPlannerInput())
+        ->assertOk()->assertSee('AI-generated study plan')->assertSee('Synthetic Planner Task');
+
+    expect($response->viewData('plan')['days'][0]['study_minutes'])->toBe(45)
+        ->and($response->viewData('plan')['unscheduled'])->toBe([]);
+    Http::assertSentCount(1);
+    Http::assertSent(function (Request $request) {
+        $payload = json_decode($request['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+
+        return $request->url() === GEMINI_PLANNER_ENDPOINT
+            && $request->hasHeader('x-goog-api-key', 'synthetic-test-credential')
+            && ! $request->hasHeader('Authorization')
+            && $request['generationConfig']['responseMimeType'] === 'application/json'
+            && $request['generationConfig']['responseJsonSchema']['additionalProperties'] === false
+            && $request['generationConfig']['maxOutputTokens'] === 512
+            && $payload === [
+                'start_date' => '2026-11-29',
+                'settings' => ['daily_minutes' => 50, 'session_minutes' => 25, 'break_minutes' => 5, 'horizon' => 3],
+                'tasks' => [['task_ref' => 0, 'due_date' => '2026-11-30', 'priority' => 'High', 'difficulty' => 2]],
+            ];
+    });
+});
+
+test('Gemini rejects unusable responses and keeps the local fallback', function (string $body, string $finish) {
+    config(['study_planner.provider' => 'gemini', 'study_planner.model' => 'gemini-3.1-flash-lite']);
+    aiPlannerTask($this->student);
+    Http::fake([GEMINI_PLANNER_ENDPOINT => Http::response(geminiPlannerResponse($body, $finish))]);
+
+    $response = $this->actingAs($this->student)->post(route('study-planner.preview'), aiPlannerInput())
+        ->assertOk()->assertSee('A rule-based preview is shown.');
+
+    expect($response->viewData('aiGenerated'))->toBeFalse();
+    Http::assertSentCount(1);
+})->with([
+    'truncated' => ['{"sessions":[]}', 'MAX_TOKENS'],
+    'malformed' => ['invalid json', 'STOP'],
+    'foreign reference' => ['{"sessions":[{"task_ref":99,"date":"2026-11-29","minutes":25}]}', 'STOP'],
+    'break exceeds availability' => ['{"sessions":[{"task_ref":0,"date":"2026-11-29","minutes":25},{"task_ref":0,"date":"2026-11-29","minutes":25}]}', 'STOP'],
+]);
+
+test('Gemini remains unavailable when disabled or the model is unsupported', function (bool $enabled, string $model) {
+    config(['study_planner.enabled' => $enabled, 'study_planner.provider' => 'gemini', 'study_planner.model' => $model]);
+    Http::fake();
+
+    $this->actingAs($this->student)->post(route('study-planner.preview'), aiPlannerInput())
+        ->assertOk()->assertSee('AI generation is unavailable.');
+
+    Http::assertNothingSent();
+})->with([[false, 'gemini-3.1-flash-lite'], [true, '../unsupported']]);
+
+test('Gemini long-break schedules that exceed the day budget use the rule-based fallback', function () {
+    config(['study_planner.provider' => 'gemini', 'study_planner.model' => 'gemini-3.1-flash-lite']);
+    aiPlannerTask($this->student, ['due_date' => '2026-11-29', 'difficulty' => 2]);
+    Http::fake([GEMINI_PLANNER_ENDPOINT => Http::response(geminiPlannerResponse(
+        '{"sessions":[{"task_ref":0,"date":"2026-11-29","minutes":25},{"task_ref":0,"date":"2026-11-29","minutes":25}]}'
+    ))]);
+
+    $response = $this->actingAs($this->student)->post(route('study-planner.preview'), aiPlannerInput([
+        'daily_minutes' => 60, 'session_minutes' => 25, 'break_minutes' => 20,
+    ]))->assertOk()->assertSee('Rule-based study plan')->assertSee('could not produce a usable plan');
+
+    expect($response->viewData('aiGenerated'))->toBeFalse()
+        ->and(array_sum(array_column($response->viewData('plan')['unscheduled'], 'minutes')))->toBe(20);
+    Http::assertSentCount(1);
+});
+
+test('Gemini under-scheduling falls back when the rule-based plan covers more feasible work', function () {
+    config(['study_planner.provider' => 'gemini', 'study_planner.model' => 'gemini-3.1-flash-lite']);
+    aiPlannerTask($this->student, ['due_date' => '2026-11-30', 'difficulty' => 2]);
+    Http::fake([GEMINI_PLANNER_ENDPOINT => Http::response(geminiPlannerResponse(
+        '{"sessions":[{"task_ref":0,"date":"2026-11-29","minutes":25}]}'
+    ))]);
+
+    $response = $this->actingAs($this->student)->post(route('study-planner.preview'), aiPlannerInput([
+        'daily_minutes' => 50, 'session_minutes' => 25, 'break_minutes' => 5,
+    ]))->assertOk()->assertSee('Rule-based study plan')->assertSee('could not produce a usable plan');
+
+    expect($response->viewData('aiGenerated'))->toBeFalse()
+        ->and(array_sum(array_column($response->viewData('plan')['unscheduled'], 'minutes')))->toBe(0);
+    Http::assertSentCount(1);
+});
+
+function geminiPlannerResponse(string $body, string $finish = 'STOP'): array
+{
+    return ['candidates' => [[
+        'finishReason' => $finish,
+        'content' => ['role' => 'model', 'parts' => [['text' => $body]]],
+    ]]];
+}

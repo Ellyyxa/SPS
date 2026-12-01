@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Services\GeminiStudyPlanProvider;
 use App\Services\OpenAiStudyPlanProvider;
+use App\Services\RemoteStudyPlanProvider;
 use App\Services\RuleBasedStudyPlanner;
 use App\Services\StudyPlanUnavailable;
 use Carbon\CarbonImmutable;
@@ -16,16 +18,16 @@ use Throwable;
 
 class StudyPlannerController extends Controller
 {
-    public function index(OpenAiStudyPlanProvider $ai): View
+    public function index(): View
     {
         return view('student.study-planner', [
             'settings' => ['daily_minutes' => 120, 'session_minutes' => 25, 'break_minutes' => 5, 'horizon' => 3],
             'plan' => null,
-            'aiAvailable' => $ai->available(),
+            'aiAvailable' => $this->provider()->available(),
         ]);
     }
 
-    public function preview(Request $request, RuleBasedStudyPlanner $planner, OpenAiStudyPlanProvider $ai): Response
+    public function preview(Request $request, RuleBasedStudyPlanner $planner): Response
     {
         $input = $request->validate([
             'daily_minutes' => ['required', 'integer', 'between:15,720'],
@@ -35,6 +37,7 @@ class StudyPlannerController extends Controller
             'mode' => ['sometimes', 'string', 'in:rule_based,ai'],
         ]);
         $aiRequested = ($input['mode'] ?? 'rule_based') === 'ai';
+        $ai = $this->provider();
         $aiAvailable = $ai->available();
         if ($aiRequested && $aiAvailable) {
             $request->validate(['ai_consent' => ['accepted']]);
@@ -57,7 +60,7 @@ class StudyPlannerController extends Controller
                 $fallback = 'AI generation is unavailable. A rule-based preview is shown.';
             } elseif ($tasks === []) {
                 $fallback = 'Add a pending task to generate a study plan with AI.';
-            } elseif (count($tasks) > OpenAiStudyPlanProvider::MAX_TASKS) {
+            } elseif (count($tasks) > RemoteStudyPlanProvider::MAX_TASKS) {
                 $fallback = 'AI generation supports up to 40 pending tasks. The rule-based preview includes all pending tasks.';
             } elseif (! $this->reserveAiRequest((string) $student->getAuthIdentifier())) {
                 $fallback = 'AI usage is temporarily limited. A rule-based preview is shown.';
@@ -83,6 +86,13 @@ class StudyPlannerController extends Controller
 
         return response()->view('student.study-planner', compact('plan', 'settings', 'aiAvailable', 'aiGenerated', 'fallback'))
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function provider(): RemoteStudyPlanProvider
+    {
+        return config('study_planner.provider') === 'gemini'
+            ? app(GeminiStudyPlanProvider::class)
+            : app(OpenAiStudyPlanProvider::class);
     }
 
     private function pendingTasks(User $student): array
