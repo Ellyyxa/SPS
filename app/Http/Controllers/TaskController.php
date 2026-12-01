@@ -7,6 +7,7 @@ use App\Services\GamificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
@@ -36,22 +37,15 @@ class TaskController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'title' => 'required',
-            'due_date' => 'required',
-        ]);
+        $data = $this->validatedTaskData($request);
 
-        $task = auth()->user()->tasks()->create([
-            'title' => $request->title,
-            'description' => $request->description,
-            'due_date' => $request->due_date,
-            'difficulty' => $request->difficulty,
-            'priority' => $request->priority,
-        ]);
-
-        $task->update([
-            'priority_score' => $this->calculatePriorityScore($task),
-        ]);
+        DB::transaction(function () use ($request, $data) {
+            $task = $request->user()->tasks()->make($data);
+            $task->priority_score = $this->calculatePriorityScore($task);
+            if (! $task->saveOrFail()) {
+                throw new \RuntimeException('Task creation could not be saved.');
+            }
+        });
 
         return redirect()->route('tasks.index');
     }
@@ -85,22 +79,18 @@ class TaskController extends Controller
             abort(403);
         }
 
-        $request->validate([
-            'title' => 'required',
-            'due_date' => 'required',
-        ]);
+        $data = $this->validatedTaskData($request);
 
-        $task->update([
-            'title' => $request->title,
-            'description' => $request->description,
-            'due_date' => $request->due_date,
-            'priority' => $request->priority,
-            'difficulty' => $request->difficulty,
-        ]);
+        DB::transaction(function () use ($request, $task, $data) {
+            $lockedTask = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedTask->user_id === $request->user()->id, 403);
 
-        $task->update([
-            'priority_score' => $this->calculatePriorityScore($task),
-        ]);
+            $lockedTask->fill($data);
+            $lockedTask->priority_score = $this->calculatePriorityScore($lockedTask);
+            if (! $lockedTask->saveOrFail()) {
+                throw new \RuntimeException('Task update could not be saved.');
+            }
+        });
 
         return redirect()->route('tasks.index')
             ->with('success', 'Task updated successfully.');
@@ -109,7 +99,7 @@ class TaskController extends Controller
     /**
      * Calculate Smart Priority Score.
      */
-    private function calculatePriorityScore($task)
+    protected function calculatePriorityScore($task)
     {
         $score = 0;
 
@@ -137,6 +127,22 @@ class TaskController extends Controller
         $score += $task->difficulty * 10;
 
         return $score;
+    }
+
+    private function validatedTaskData(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['sometimes', 'nullable', 'string', function ($attribute, $value, $fail) {
+                // MySQL TEXT capacity is bytes, not characters (including UTF-8).
+                if (is_string($value) && strlen($value) > 65535) {
+                    $fail('The description is too long to store. Please shorten it.');
+                }
+            }],
+            'due_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9999-12-31'],
+            'priority' => ['required', 'string', Rule::in(['Low', 'Medium', 'High'])],
+            'difficulty' => ['required', 'integer', 'between:1,3'],
+        ]);
     }
 
     /**
