@@ -28,7 +28,7 @@
 
     {{-- Penguin --}}
     <div class="flex min-h-72 items-center justify-center rounded-3xl bg-blue-100 p-6">
-        <<img
+        <img
     src="{{ $penguinImage }}"
     alt="Level {{ $level['number'] }} {{ $level['name'] }} penguin"
     class="my-penguin-character"
