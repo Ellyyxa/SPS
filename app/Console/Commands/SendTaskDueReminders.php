@@ -2,47 +2,70 @@
 
 namespace App\Console\Commands;
 
-use App\Mail\TaskDueReminderMail;
 use App\Models\Notification;
 use App\Models\Task;
+use App\Models\TaskReminderEmailDelivery;
+use App\Services\TaskReminderEmailService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class SendTaskDueReminders extends Command
 {
     protected $signature = 'sps:send-task-due-reminders';
     protected $description = 'Send private SPS reminders for pending student tasks due in three days.';
 
-    public function handle(): int
+    public function handle(TaskReminderEmailService $emails): int
     {
-        $dueDate = now()->addDays(3)->toDateString();
+        $dueDate = Carbon::today('Asia/Kuala_Lumpur')->addDays(3)->toDateString();
         $created = 0;
+        $failed = 0;
 
-        Task::with('user')->where('status', 'Pending')->whereDate('due_date', $dueDate)
+        Task::where('status', 'Pending')->whereDate('due_date', $dueDate)
             ->whereHas('user', fn ($query) => $query->where('role', 'student'))
-            ->orderBy('id')->chunkById(100, function ($tasks) use (&$created) {
+            ->select('id')->chunkById(100, function ($tasks) use ($dueDate, &$created, &$failed) {
                 foreach ($tasks as $task) {
-                    $key = 'task_due_3_days:'.$task->id;
-                    $notification = Notification::firstOrCreate(
-                        ['deduplication_key' => $key],
-                        ['admin_id' => null, 'user_id' => $task->user_id, 'task_id' => $task->id, 'notification_type' => 'task_due_reminder', 'title' => 'Task due in 3 days: '.$task->title, 'message' => sprintf('Your %s priority task "%s" is due on %s. Please plan time to complete it.', $task->priority, $task->title, \Carbon\Carbon::parse($task->due_date)->format('d M Y')), 'is_read' => false]
-                    );
-
-                    if (! $notification->wasRecentlyCreated) {
-                        continue;
-                    }
-
-                    $created++;
                     try {
-                        Mail::to($task->user->email)->send(new TaskDueReminderMail($task));
+                        $created += DB::transaction(function () use ($task, $dueDate) {
+                            $current = Task::with('user:id,role')->whereKey($task->id)->lockForUpdate()->first();
+                            if (! $current || $current->status !== 'Pending' || $current->user?->role !== 'student' ||
+                                Carbon::parse($current->due_date)->toDateString() !== $dueDate) {
+                                return 0;
+                            }
+                            $notification = Notification::firstOrCreate(
+                                ['deduplication_key' => 'task_due_3_days:'.$current->id],
+                                [
+                                    'admin_id' => null, 'user_id' => $current->user_id, 'task_id' => $current->id,
+                                    'notification_type' => 'task_due_reminder',
+                                    'title' => Str::limit('Task due in 3 days: '.$current->title, 255, '…'),
+                                    'message' => sprintf('Your %s priority task "%s" is due on %s. Please plan time to complete it.', $current->priority, $current->title, Carbon::parse($current->due_date)->format('d M Y')),
+                                    'is_read' => false,
+                                ]
+                            );
+                            if (! $notification->wasRecentlyCreated) {
+                                // Historical delivery outcome is unknown: never silently resend.
+                                return 0;
+                            }
+                            TaskReminderEmailDelivery::create([
+                                'notification_id' => $notification->id, 'due_date' => $dueDate,
+                                'status' => 'pending', 'attempts' => 0, 'next_attempt_at' => now(),
+                            ]);
+                            return 1;
+                        }, 3);
                     } catch (\Throwable $exception) {
-                        Log::error('SPS task reminder email failed.', ['task_id' => $task->id, 'user_id' => $task->user_id, 'error' => $exception->getMessage()]);
+                        $failed++;
+                        Log::error('SPS task reminder preparation failed.', [
+                            'task_id' => $task->id, 'exception_type' => get_class($exception),
+                        ]);
                     }
                 }
             });
 
+        // All preparation transactions have committed before any network delivery.
+        $emails->processDue();
         $this->info("Created {$created} task due-date reminder(s) for {$dueDate}.");
-        return self::SUCCESS;
+        return $failed ? self::FAILURE : self::SUCCESS;
     }
 }

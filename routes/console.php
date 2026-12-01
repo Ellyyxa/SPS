@@ -10,6 +10,9 @@ Artisan::command('inspire', function () {
 
 Schedule::command('sps:send-task-due-reminders')->dailyAt('08:00')->withoutOverlapping();
 
+// Existing delivery rows only: never creates notifications or backfills old mail.
+Schedule::command('sps:retry-task-reminder-emails')->everyFiveMinutes()->withoutOverlapping();
+
 Schedule::command('sps:send-evening-emotion-reminders')
     ->timezone('Asia/Kuala_Lumpur')->dailyAt('20:30')->withoutOverlapping();
 

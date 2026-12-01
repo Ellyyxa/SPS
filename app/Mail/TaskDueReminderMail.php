@@ -11,13 +11,13 @@ class TaskDueReminderMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Task $task)
+    public function __construct(public Task $task, public ?string $preparedOn = null)
     {
     }
 
     public function build(): self
     {
-        return $this->subject('SPS reminder: '.$this->task->title.' is due in 3 days')
+        return $this->subject('SPS task deadline reminder: '.$this->task->title)
             ->view('mail.task-due-reminder');
     }
 }
