@@ -30,6 +30,16 @@ test('reminder preference defaults to off in memory and in the database', functi
     expect(Notification::count())->toBe(0);
 });
 
+test('profile distinguishes required daily check-in from the optional in-app reminder', function () {
+    $student = User::factory()->create(['role' => 'student']);
+    $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);
+
+    $this->actingAs($student)->get(route('profile.edit'))->assertOk()
+        ->assertSee('Daily mood check-in is required before you can access protected student features.')
+        ->assertSee('This optional in-app reminder can be enabled or disabled here; it does not send email or phone notifications.')
+        ->assertDontSee('Emotion check-ins are always optional.');
+});
+
 test('students can enable and disable their own reminder preference', function () {
     $student = User::factory()->create(['role' => 'student']);
     $student->moods()->create(['date' => today('Asia/Kuala_Lumpur'), 'mood' => 'Neutral']);

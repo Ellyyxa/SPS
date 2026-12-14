@@ -12,7 +12,7 @@
             <span>Enable Evening Emotion Reminder</span>
         </label>
         @error('evening_emotion_reminder')<p class="text-sm text-rose-600">{{ $message }}</p>@enderror
-        <p class="text-xs text-slate-500">Emotion check-ins are always optional. You can turn reminders off here at any time. This setting sends no email or phone notifications.</p>
+        <p class="text-xs text-slate-500">Daily mood check-in is required before you can access protected student features. This optional in-app reminder can be enabled or disabled here; it does not send email or phone notifications.</p>
         <div class="flex flex-wrap items-center gap-4">
             <button type="submit" class="student-button">Save reminder preference</button>
             @if (session('status') === 'emotion-reminder-updated')<p role="status" class="text-sm font-semibold text-emerald-600">Reminder preference saved.</p>@endif
