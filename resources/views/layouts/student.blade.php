@@ -38,7 +38,8 @@
                     <a href="{{ route('calendar') }}" class="student-nav-link {{ request()->routeIs('calendar') ? 'is-active' : '' }}"><x-student-icon name="calendar" />Calendar</a>
                     @php($unreadNotificationCount = auth()->user()?->notifications()->where('is_read', false)->count() ?? 0)
                     <a href="{{ route('notifications.index') }}" class="student-nav-link {{ request()->routeIs('notifications.*') ? 'is-active' : '' }}"><x-student-icon name="notifications" /><span>Notification</span>@if($unreadNotificationCount)<span class="student-notification-badge" aria-label="{{ $unreadNotificationCount }} unread notifications">{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>@endif</a>
-                    <a href="{{ route('moods.index') }}" class="student-nav-link {{ request()->routeIs('moods.*') ? 'is-active' : '' }}"><x-student-icon name="emotion" />Emotion</a>
+                    <a href="{{ route('moods.create') }}" class="student-nav-link {{ request()->routeIs('moods.create') ? 'is-active' : '' }}"><x-student-icon name="emotion" />Daily Emotion Check-in</a>
+                    <a href="{{ route('moods.index') }}" class="student-nav-link {{ request()->routeIs('moods.index') ? 'is-active' : '' }}"><x-student-icon name="emotion" />Mood History</a>
                     <a href="{{ route('penguin') }}" class="student-nav-link {{ request()->routeIs('penguin') ? 'is-active' : '' }}"><x-student-icon name="penguin" />My Penguin</a>
                     <a href="{{ route('profile.edit') }}" class="student-nav-link {{ request()->routeIs('profile.*') ? 'is-active' : '' }}"><x-student-icon name="profile" />Profile</a>
                 </nav>

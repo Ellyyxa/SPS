@@ -21,7 +21,7 @@ function moodPageDom(string $html): DOMXPath
 
 test('check-in page renders Malaysian today and yesterday with Today selected', function () {
     $response = $this->actingAs($this->student)->get(route('moods.create'))
-        ->assertOk()->assertSee('Evening Emotion Check-in')->assertSee('Take a moment to reflect on your day.');
+        ->assertOk()->assertSee('Daily Emotion Check-in')->assertSee('SPS currently requires one mood check-in per Malaysia calendar day')->assertSee('Take a moment to reflect on your day.');
     $xpath = moodPageDom($response->getContent());
     expect($xpath->evaluate('string(//select[@name="date"]/option[@selected]/@value)'))->toBe('2026-11-01')
         ->and($xpath->evaluate('count(//select[@name="date"]/option)'))->toBe(2.0)
@@ -31,28 +31,34 @@ test('check-in page renders Malaysian today and yesterday with Today selected', 
     expect($this->student->moods()->count())->toBe(0)->and($this->student->xpTransactions()->count())->toBe(0);
 });
 
-test('recorded flags belong only to the authenticated student and both dates remain selectable', function ($recordedDate) {
+test('recorded flags belong only to the authenticated student and recorded dates cannot be selected', function ($recordedDate) {
     $this->student->moods()->create(['date' => $recordedDate, 'mood' => 'Happy']);
     $other = User::factory()->create(['role' => 'student']);
     $otherDate = $recordedDate === '2026-11-01' ? '2026-10-31' : '2026-11-01';
     $other->moods()->create(['date' => $otherDate, 'mood' => 'Sad']);
     $response = $this->actingAs($this->student)->get(route('moods.create'))->assertOk();
+    if ($recordedDate === '2026-11-01') {
+        $response->assertSee('Today’s daily check-in is complete.');
+    }
     $xpath = moodPageDom($response->getContent());
     expect($xpath->evaluate('string(//option[@value="'.$recordedDate.'"]/@data-recorded)'))->toBe('true')
         ->and($xpath->evaluate('string(//option[@value="'.$otherDate.'"]/@data-recorded)'))->toBe('false')
-        ->and($xpath->evaluate('count(//select[@name="date"]/option[@disabled])'))->toBe(0.0)
-        ->and($xpath->evaluate('count(//button[@data-checkin-save][@disabled])'))->toBe($recordedDate === '2026-11-01' ? 1.0 : 0.0);
+        ->and($xpath->evaluate('count(//select[@name="date"]/option[@disabled])'))->toBe(1.0)
+        ->and($xpath->evaluate('string(//select[@name="date"]/option[@selected]/@value)'))->toBe($otherDate)
+        ->and($xpath->evaluate('count(//button[@data-checkin-save][@disabled])'))->toBe(0.0);
 })->with(['today' => '2026-11-01', 'yesterday' => '2026-10-31']);
 
-test('when both days are recorded the form offers Not Now and blocks Save', function () {
+test('when today and yesterday are recorded the page shows completion without a duplicate submission form', function () {
     foreach (['2026-11-01', '2026-10-31'] as $date) {
         $this->student->moods()->create(['date' => $date, 'mood' => 'Happy']);
     }
     $response = $this->actingAs($this->student)->get(route('moods.create'))->assertOk();
     $xpath = moodPageDom($response->getContent());
-    expect($xpath->evaluate('count(//option[@data-recorded="true"])'))->toBe(2.0)
-        ->and($xpath->evaluate('count(//button[@data-checkin-save][@disabled])'))->toBe(1.0)
-        ->and($xpath->evaluate('string(//form[@data-checkin-form]//a/@href)'))->toBe(route('dashboard'));
+    expect($response->getContent())->toContain('Today’s daily check-in is complete.')
+        ->and($xpath->evaluate('count(//option[@data-recorded="true"])'))->toBe(0.0)
+        ->and($xpath->evaluate('count(//form[@data-checkin-form])'))->toBe(0.0)
+        ->and($xpath->evaluate('count(//button[@data-checkin-save])'))->toBe(0.0)
+        ->and($xpath->evaluate('string(//a[contains(., "Continue to Dashboard")]/@href)'))->toBe(route('dashboard'));
 });
 
 test('Yesterday and notes survive a validation redirect without switching to Today', function () {

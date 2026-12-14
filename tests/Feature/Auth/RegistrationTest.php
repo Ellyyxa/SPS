@@ -12,7 +12,7 @@ test('new users can register', function () {
         'email' => 'test@example.com',
         'student_id' => 'REGISTRATION-FIXTURE',
         'programme' => 'SVM',
-        'course' => 'Course as recorded',
+        'course' => 'KPD',
         'semester' => '3',
         'password' => 'password',
         'password_confirmation' => 'password',

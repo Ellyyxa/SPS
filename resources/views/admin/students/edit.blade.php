@@ -99,19 +99,19 @@
 
         <div class="grid gap-5 sm:grid-cols-2">
             @foreach([
-                'programme' => array_keys(config('academic.programmes')),
-                'course' => [],
-                'semester' => [],
+                'programme' => array_map('strval', array_keys(config('academic.programmes'))),
+                'course' => array_map('strval', array_keys(config('academic.courses'))),
+                'semester' => array_map('strval', array_keys(config('academic.semesters'))),
             ] as $field => $options)
                 @php
                     $existing = (string) $user->getAttribute($field);
                     $submitted = old($field, $user->getAttribute($field));
                     $selected = is_scalar($submitted) ? (string) $submitted : '';
-                    $additional = array_unique([$existing, $selected]);
+                    $additional = $field === 'programme' ? array_unique([$existing, $selected]) : [$existing];
                 @endphp
                 <div class="{{ $field === 'programme' ? 'sm:col-span-2' : '' }}">
                     <label for="{{ $field }}" class="mb-2 block text-sm font-bold text-slate-700">{{ ucfirst($field) }}</label>
-                    @if($field === 'programme')
+                    @if(in_array($field, ['programme', 'course', 'semester'], true))
                     <select id="{{ $field }}" name="{{ $field }}" class="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-100">
                         <option value="" @selected($selected === '')>Not provided</option>
                         @foreach($additional as $value)
@@ -120,7 +120,8 @@
                             @endif
                         @endforeach
                         @foreach($options as $value)
-                            <option value="{{ $value }}" @selected($selected === $value)>{{ config('academic.programmes')[$value] }}</option>
+                            @php($configField = ['programme' => 'programmes', 'course' => 'courses', 'semester' => 'semesters'][$field])
+                            <option value="{{ $value }}" @selected($selected === (string) $value)>{{ config('academic.'.$configField.'.'.$value, $value) }}</option>
                         @endforeach
                     </select>
                     @else
@@ -130,7 +131,7 @@
                 </div>
             @endforeach
         </div>
-        <p class="text-xs text-slate-500">Existing academic information is preserved unless you enter or choose a different value. Course and semester are retained as recorded; no official catalogue or semester range is enforced.</p>
+        <p class="text-xs text-slate-500">Existing academic information is preserved unless you choose a different value. Courses or semesters outside the current lists remain available as labeled existing values.</p>
 
 
         <div class="flex flex-wrap gap-3 pt-3">

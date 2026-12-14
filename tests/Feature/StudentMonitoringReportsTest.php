@@ -16,9 +16,9 @@ beforeEach(function () {
     Notification::fake();
     $this->travelTo(Carbon::parse('2026-11-27 00:30:00', 'Asia/Kuala_Lumpur'));
     $this->admin = User::factory()->create(['role' => 'admin']);
-    $this->alpha = User::factory()->create(['role' => 'student', 'name' => 'Monitoring Alpha', 'student_id' => 'MON-A', 'programme' => 'SVM', 'course' => 'Synthetic A', 'semester' => '1']);
-    $this->beta = User::factory()->create(['role' => 'student', 'name' => 'Monitoring Beta', 'student_id' => 'MON-B', 'programme' => 'DVM', 'course' => 'Synthetic B', 'semester' => '2']);
-    $this->gamma = User::factory()->create(['role' => 'student', 'name' => 'Monitoring Gamma', 'student_id' => 'MON-C', 'programme' => 'SVM', 'course' => 'Synthetic A', 'semester' => '2']);
+    $this->alpha = User::factory()->create(['role' => 'student', 'name' => 'Monitoring Alpha', 'student_id' => 'MON-A', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1']);
+    $this->beta = User::factory()->create(['role' => 'student', 'name' => 'Monitoring Beta', 'student_id' => 'MON-B', 'programme' => 'DVM', 'course' => 'BAK', 'semester' => '2']);
+    $this->gamma = User::factory()->create(['role' => 'student', 'name' => 'Monitoring Gamma', 'student_id' => 'MON-C', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '2']);
     foreach ([[$this->alpha, '2026-11-25', 'Happy'], [$this->alpha, '2026-11-26', 'Neutral'], [$this->alpha, '2025-01-01', 'Sad'], [$this->beta, '2026-11-26', 'Stress'], [$this->admin, '2026-11-26', 'Angry']] as [$user, $date, $mood]) {
         $user->moods()->create(['date' => $date, 'mood' => $mood, 'note' => 'PRIVATE_MONITORING_NOTE']);
     }
@@ -57,16 +57,16 @@ test('monitoring search and combined academic filters scope the same student lis
     expect($response->viewData('students')->pluck('id')->all())->toBe($expected);
 })->with([
     [['search' => 'MON-A'], ['alpha']],
-    [['search' => 'Beta', 'programme' => 'DVM', 'course' => 'Synthetic B', 'semester' => '2'], ['beta']],
-    [['programme' => 'SVM', 'course' => 'Synthetic A', 'semester' => '2'], ['gamma']],
-    [['programme' => 'DVM', 'course' => 'Synthetic A'], []],
+    [['search' => 'Beta', 'programme' => 'DVM', 'course' => 'BAK', 'semester' => '2'], ['beta']],
+    [['programme' => 'SVM', 'course' => 'KPD', 'semester' => '2'], ['gamma']],
+    [['programme' => 'DVM', 'course' => 'KPD'], []],
 ]);
 
 test('monitoring pagination preserves filter query and bounded student results', function () {
-    User::factory()->count(17)->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'Paged Course', 'semester' => '1']);
-    $response = $this->actingAs($this->admin)->get(route('admin.reports.students.index', $this->filters + ['course' => 'Paged Course']))->assertOk();
+    User::factory()->count(17)->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'OPP', 'semester' => '1']);
+    $response = $this->actingAs($this->admin)->get(route('admin.reports.students.index', $this->filters + ['course' => 'OPP']))->assertOk();
     $rows = $response->viewData('students');
-    expect($rows->count())->toBe(15)->and($rows->total())->toBe(17)->and($rows->nextPageUrl())->toContain('course=Paged%20Course', 'start_date=2026-11-25');
+    expect($rows->count())->toBe(15)->and($rows->total())->toBe(17)->and($rows->nextPageUrl())->toContain('course=OPP', 'start_date=2026-11-25');
 });
 
 test('individual preview contains only selected student and accurate date-scoped summaries', function () {

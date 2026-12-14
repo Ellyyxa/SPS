@@ -17,18 +17,23 @@ class AdminStudentController extends Controller
 {
     public function index(Request $request)
     {
+        $filters = $request->validate([
+            // Keep legacy course filtering available for historical records; the selector itself offers only current choices.
+            'course' => ['nullable', 'string', 'max:255'],
+            'semester' => ['nullable', 'string', Rule::in(array_keys(config('academic.semesters')))],
+        ]);
         $students = User::where('role', 'student')
             ->when($request->filled('search'), fn ($query) => $query->where(fn ($inner) => $inner->where('name', 'like', '%'.$request->string('search').'%')->orWhere('student_id', 'like', '%'.$request->string('search').'%')))
             ->when($request->filled('programme'),fn ($query) => $query->where('programme', $request->string('programme')))
-            ->when($request->filled('course'), fn ($query) => $query->where('course', $request->string('course')))
-            ->when($request->filled('semester'), fn ($query) => $query->where('semester', $request->string('semester')))
+            ->when(isset($filters['course']) && $filters['course'] !== '', fn ($query) => $query->where('course', $filters['course']))
+            ->when(isset($filters['semester']) && $filters['semester'] !== '', fn ($query) => $query->where('semester', $filters['semester']))
             ->withCount(['tasks', 'tasks as completed_tasks' => fn ($query) => $query->where('status', 'Completed')])
             ->orderBy('name')
             ->paginate(12)
             ->withQueryString();
 
-        $courses = User::where('role', 'student')->whereNotNull('course')->distinct()->orderBy('course')->pluck('course');
-        $semesters = User::where('role', 'student')->whereNotNull('semester')->distinct()->orderBy('semester')->pluck('semester');
+        $courses = array_keys(config('academic.courses'));
+        $semesters = array_keys(config('academic.semesters'));
 
         return view('admin.students.index', compact('students', 'courses', 'semesters'));
     }
@@ -45,8 +50,8 @@ public function store(Request $request)
         'name' => ['required', 'string', 'max:255'],
         'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
         'programme' => ['required', 'string', Rule::in(array_keys(config('academic.programmes')))],
-        'course' => ['required', 'string', 'max:255'],
-        'semester' => ['required', 'string', 'max:255'],
+        'course' => ['required', 'string', Rule::in(array_keys(config('academic.courses')))],
+        'semester' => ['required', 'string', Rule::in(array_keys(config('academic.semesters')))],
         'password' => ['required', 'confirmed', Rules\Password::defaults()],
     ]);
 
@@ -164,14 +169,14 @@ public function update(Request $request, User $user)
             'sometimes',
             'required',
             'string',
-            'max:255',
+            Rule::in(array_keys(config('academic.courses'))),
         ],
         'semester' => [
             Rule::excludeIf(fn () => $unchangedAcademic('semester')),
             'sometimes',
             'required',
             'string',
-            'max:255',
+            Rule::in(array_keys(config('academic.semesters'))),
         ],
     ]);
 

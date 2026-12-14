@@ -8,7 +8,7 @@
     </div>
 
     <section class="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
-        <p>Upload a UTF-8 CSV or a single-sheet XLSX roster, up to 1 MB and 250 students. Format student IDs as text in Excel to preserve leading zeros.</p>
+        <p>Upload a UTF-8 CSV or XLSX roster, up to 1 MB and 250 students. New SPS XLSX templates contain Instructions and Students worksheets; only data from the Students worksheet is imported. Existing supported single-sheet XLSX files and CSV files remain accepted. Course values must be one of: BAK, KPD, BPM, OPP, KMK, HBP, HSK. Semester values must be 1, 2, 3, or 4. Format student IDs as text in Excel to preserve leading zeros.</p>
         @unless ($creationEnabled)
             <p class="text-amber-900">Account creation is disabled for this deployment. You can still preview the roster.</p>
         @endunless

@@ -46,8 +46,8 @@ class StudentRoster
                 'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email', 'max:255'],
                 'programme' => ['required', Rule::in(array_keys(config('academic.programmes')))],
-                'course' => ['required', 'string', 'max:255'],
-                'semester' => ['required', 'string', 'max:255'],
+                'course' => ['required', Rule::in(array_keys(config('academic.courses')))],
+                'semester' => ['required', Rule::in(array_keys(config('academic.semesters')))],
             ]);
 
             $errors = $validator->errors()->all();
@@ -157,11 +157,13 @@ class StudentRoster
             $reader->setReadDataOnly(true);
             $reader->setReadEmptyCells(false);
             $sheets = $reader->listWorksheetInfo($path);
-            if (count($sheets) !== 1) {
-                throw new InvalidArgumentException('Use a workbook with exactly one worksheet.');
+            if ($sheets === [] || count($sheets) > 10) {
+                throw new InvalidArgumentException('The workbook has an unsupported number of worksheets.');
             }
-            if ($sheets[0]['totalRows'] > 1000 || $sheets[0]['totalColumns'] > 32) {
-                throw new InvalidArgumentException('Keep workbook cells within the first 1,000 rows and 32 columns.');
+            foreach ($sheets as $sheetInfo) {
+                if ($sheetInfo['totalRows'] > 1000 || $sheetInfo['totalColumns'] > 32) {
+                    throw new InvalidArgumentException('Keep workbook cells within the first 1,000 rows and 32 columns.');
+                }
             }
             $book = $reader->load($path);
         } catch (ReaderException|ErrorException|\ValueError|\TypeError) {
@@ -169,11 +171,27 @@ class StudentRoster
         }
 
         try {
-            if ($book->getSheetCount() !== 1) {
-                throw new InvalidArgumentException('Use a workbook with exactly one worksheet.');
+            if ($book->getSheetCount() !== count($sheets)) {
+                throw new InvalidArgumentException('The workbook worksheet structure is ambiguous.');
             }
 
-            $sheet = $book->getSheet(0);
+            $studentSheets = [];
+            foreach ($sheets as $index => $sheetInfo) {
+                $name = (string) ($sheetInfo['worksheetName'] ?? '');
+                if (mb_strtolower(trim($name)) === 'students') {
+                    $studentSheets[] = $index;
+                }
+            }
+
+            if (count($studentSheets) > 1) {
+                throw new InvalidArgumentException('The workbook contains more than one ambiguous Students worksheet.');
+            }
+            if (count($sheets) > 1 && $studentSheets === []) {
+                throw new InvalidArgumentException('A multi-sheet workbook must contain exactly one Students worksheet.');
+            }
+
+            // Existing single-sheet roster workbooks remain valid regardless of their sheet title.
+            $sheet = $book->getSheet($studentSheets[0] ?? 0);
             $records = [];
             foreach ($sheet->getCellCollection()->getCoordinates() as $address) {
                 $cell = $sheet->getCell($address);

@@ -4,7 +4,9 @@
 <div class="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div><p class="text-sm font-bold uppercase tracking-[.18em] text-blue-700">Your wellbeing</p><h1 class="student-page-title mt-1">My Emotion History</h1></div>
     @if (auth()->user()->role === 'student' && ! $hasTodayMood)
-        <a href="{{ route('moods.create') }}" class="student-button">Check in today</a>
+        <a href="{{ route('moods.create') }}" class="student-button">Daily Emotion Check-in</a>
+    @elseif (auth()->user()->role === 'student')
+        <p role="status" class="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">Today’s daily check-in is complete.</p>
     @endif
 </div>
 <form method="GET" action="{{ route('moods.index') }}" class="student-card mb-6 p-5 sm:p-6">

@@ -7,9 +7,9 @@ beforeEach(function () {
     // UTC is still the previous day at this Malaysian instant.
     $this->travelTo(Carbon::parse('2026-11-03 00:15:00', 'Asia/Kuala_Lumpur'));
     $this->admin = User::factory()->create(['role' => 'admin']);
-    $this->a = User::factory()->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'Computing', 'semester' => '1']);
-    $this->b = User::factory()->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'Computing', 'semester' => '2']);
-    $this->c = User::factory()->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'Business', 'semester' => '1']);
+    $this->a = User::factory()->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1']);
+    $this->b = User::factory()->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '2']);
+    $this->c = User::factory()->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'BAK', 'semester' => '1']);
     $this->a->moods()->create(['date' => '2026-11-03', 'mood' => 'Happy', 'note' => 'SECRET_OVERVIEW_NOTE']);
     $this->a->moods()->create(['date' => '2026-11-02', 'mood' => 'Sad']);
     $this->b->moods()->create(['date' => '2026-11-02', 'mood' => 'Neutral']);
@@ -33,7 +33,7 @@ test('overview counts current student accounts and unique participants using Mal
 
 test('combined cohort filters consistently constrain cards chart and history', function () {
     $response = $this->actingAs($this->admin)->get(route('admin.emotions.index', [
-        'programme' => 'SVM', 'course' => 'Computing', 'semester' => '1', 'date' => '2026-11-02',
+        'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1', 'date' => '2026-11-02',
     ]))->assertOk();
     expect($response->viewData('overview'))->toEqual(['total' => 1, 'participants' => 1, 'missing' => 0, 'percentage' => 100])
         ->and($response->viewData('distribution')->all())->toEqual(['Happy' => 0, 'Neutral' => 0, 'Sad' => 1, 'Stress' => 0, 'Angry' => 0])
@@ -59,11 +59,11 @@ test('invalid filters are rejected', function ($filters, $field) {
     [['date' => 'not-a-date'], 'date'],
     [['date' => '2026-11-04'], 'date'],
     [['programme' => 'INVALID'], 'programme'],
-    [['course' => ['Computing']], 'course'],
+    [['course' => ['KPD']], 'course'],
 ]);
 
 test('overview history is paginated and retains cohort filters', function () {
-    User::factory()->count(17)->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'Business', 'semester' => '1'])
+    User::factory()->count(17)->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'BAK', 'semester' => '1'])
         ->each(fn ($student) => $student->moods()->create(['date' => '2026-11-03', 'mood' => 'Neutral']));
     $response = $this->actingAs($this->admin)->get(route('admin.emotions.index', ['programme' => 'DVM']))->assertOk();
     expect($response->viewData('moods')->count())->toBe(15)

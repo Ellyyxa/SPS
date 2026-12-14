@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-11-23 12:00:00','Asia/Kuala_Lumpur'));
     $this->admin=User::factory()->create(['role'=>'admin','name'=>'Alpha Administrator']);
-    $this->a=User::factory()->create(['role'=>'student','name'=>'Alpha Student','student_id'=>'REPORT-A','programme'=>'SVM','course'=>'Course A','semester'=>'1']);
-    $this->b=User::factory()->create(['role'=>'student','name'=>'Beta Student','student_id'=>'REPORT-B','programme'=>'DVM','course'=>'Course A','semester'=>'1']);
-    $this->c=User::factory()->create(['role'=>'student','name'=>'Gamma Student','student_id'=>'REPORT-C','programme'=>'SVM','course'=>'Course A','semester'=>'2']);
-    $this->d=User::factory()->create(['role'=>'student','name'=>'Alpha Other','student_id'=>'REPORT-D','programme'=>'SVM','course'=>'Course B','semester'=>'1']);
+    $this->a=User::factory()->create(['role'=>'student','name'=>'Alpha Student','student_id'=>'REPORT-A','programme'=>'SVM','course'=>'KPD','semester'=>'1']);
+    $this->b=User::factory()->create(['role'=>'student','name'=>'Beta Student','student_id'=>'REPORT-B','programme'=>'DVM','course'=>'KPD','semester'=>'1']);
+    $this->c=User::factory()->create(['role'=>'student','name'=>'Gamma Student','student_id'=>'REPORT-C','programme'=>'SVM','course'=>'KPD','semester'=>'2']);
+    $this->d=User::factory()->create(['role'=>'student','name'=>'Alpha Other','student_id'=>'REPORT-D','programme'=>'SVM','course'=>'BAK','semester'=>'1']);
     foreach([[$this->a,2,1],[$this->b,0,2],[$this->c,1,0],[$this->d,1,0],[$this->admin,3,4]] as [$user,$completed,$pending]){
         for($i=0;$i<$completed+$pending;$i++)$user->tasks()->create(['title'=>'Synthetic reporting task','description'=>'Synthetic only','due_date'=>'2026-11-26','priority'=>'Medium','difficulty'=>2,'status'=>$i<$completed?'Completed':'Pending','priority_score'=>70]);
     }
@@ -39,17 +39,17 @@ test('search and combined cohort filters constrain cards and every report row',f
     expect($response->viewData('students')->sum('tasks_count'))->toBe($summary['tasks']);
 })->with([
     [['search'=>'Alpha'],['a','d'],['students'=>2,'tasks'=>4,'completed'=>3,'pending'=>1]],
-    [['search'=>'REPORT-A','programme'=>'SVM','course'=>'Course A','semester'=>'1'],['a'],['students'=>1,'tasks'=>3,'completed'=>2,'pending'=>1]],
-    [['programme'=>'DVM','course'=>'Course A','semester'=>'1'],['b'],['students'=>1,'tasks'=>2,'completed'=>0,'pending'=>2]],
+    [['search'=>'REPORT-A','programme'=>'SVM','course'=>'KPD','semester'=>'1'],['a'],['students'=>1,'tasks'=>3,'completed'=>2,'pending'=>1]],
+    [['programme'=>'DVM','course'=>'KPD','semester'=>'1'],['b'],['students'=>1,'tasks'=>2,'completed'=>0,'pending'=>2]],
     [['search'=>'no match'],[],['students'=>0,'tasks'=>0,'completed'=>0,'pending'=>0]],
-    [['programme'=>'SVM','course'=>'Course A','semester'=>'9'],[],['students'=>0,'tasks'=>0,'completed'=>0,'pending'=>0]],
+    [['programme'=>'SVM','course'=>'KPD','semester'=>'3'],[],['students'=>0,'tasks'=>0,'completed'=>0,'pending'=>0]],
 ]);
 
 test('summary covers all filtered students while table pagination stays bounded',function () {
-    User::factory()->count(15)->create(['role'=>'student','programme'=>'SVM','course'=>'Page Course','semester'=>'1'])->each(fn($user)=>$user->tasks()->create(['title'=>'Paged task','due_date'=>'2026-11-26','priority'=>'Low','difficulty'=>1,'status'=>'Pending','priority_score'=>30]));
-    $response=$this->actingAs($this->admin)->get(route('admin.productivity',['course'=>'Page Course']))->assertOk();
+    User::factory()->count(15)->create(['role'=>'student','programme'=>'SVM','course'=>'OPP','semester'=>'1'])->each(fn($user)=>$user->tasks()->create(['title'=>'Paged task','due_date'=>'2026-11-26','priority'=>'Low','difficulty'=>1,'status'=>'Pending','priority_score'=>30]));
+    $response=$this->actingAs($this->admin)->get(route('admin.productivity',['course'=>'OPP']))->assertOk();
     expect($response->viewData('summary'))->toBe(['students'=>15,'tasks'=>15,'completed'=>0,'pending'=>15]);
-    expect($response->viewData('students')->count())->toBe(12)->and($response->viewData('students')->nextPageUrl())->toContain('course=Page%20Course');
+    expect($response->viewData('students')->count())->toBe(12)->and($response->viewData('students')->nextPageUrl())->toContain('course=OPP');
 });
 
 test('bounded individual history shares range with categorical totals without notes',function () {

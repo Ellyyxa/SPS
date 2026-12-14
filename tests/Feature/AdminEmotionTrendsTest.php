@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     $this->travelTo(Carbon::parse('2026-11-03 00:15:00', 'Asia/Kuala_Lumpur'));
     $this->admin = User::factory()->create(['role' => 'admin']);
-    $this->a = User::factory()->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'Computing', 'semester' => '1']);
-    $this->b = User::factory()->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'Business', 'semester' => '2']);
+    $this->a = User::factory()->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1']);
+    $this->b = User::factory()->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'BAK', 'semester' => '2']);
     foreach ([['2026-11-03', 'Happy'], ['2026-11-01', 'Neutral'], ['2026-10-28', 'Happy'], ['2026-10-05', 'Sad'], ['2026-01-01', 'Stress'], ['2025-12-31', 'Angry']] as [$date, $mood]) {
         $this->a->moods()->create(['date' => $date, 'mood' => $mood, 'note' => 'PRIVATE_TREND_SENTINEL']);
     }
@@ -53,7 +53,7 @@ test('year aggregation distinguishes repeated entries from unique monthly partic
 test('multi-year ranges and combined cohort filters constrain every data source', function () {
     $response = $this->actingAs($this->admin)->get(route('admin.emotions.index', [
         'period' => 'custom', 'start_date' => '2025-12-31', 'end_date' => '2026-11-01',
-        'programme' => 'SVM', 'course' => 'Computing', 'semester' => '1',
+        'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1',
     ]))->assertOk()->assertDontSee('PRIVATE_TREND_SENTINEL')->assertDontSee('PRIVATE_OTHER_SENTINEL');
     $series = collect($response->viewData('analytics')['series'])->keyBy('date');
     expect($series['2025-12']['counts']['Angry'])->toBe(1)

@@ -15,20 +15,20 @@ beforeEach(function () {
     Notification::fake();
     $this->travelTo(Carbon::parse('2026-11-27 00:30:00', 'Asia/Kuala_Lumpur'));
     $this->admin = User::factory()->create(['role' => 'admin', 'name' => 'PRIVATE_ADMIN_NAME']);
-    $this->students = User::factory()->count(5)->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'Synthetic Course A', 'semester' => '1']);
+    $this->students = User::factory()->count(5)->create(['role' => 'student', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1']);
     foreach ($this->students as $index => $student) {
         $student->moods()->create(['date' => '2026-11-26', 'mood' => ['Happy', 'Neutral', 'Sad', 'Stress', 'Angry'][$index], 'note' => 'PRIVATE_MOOD_SENTINEL']);
         $student->tasks()->create(['title' => 'PRIVATE_TASK_TITLE', 'description' => 'PRIVATE_DESCRIPTION_SENTINEL', 'due_date' => '2026-11-26', 'priority' => 'High', 'difficulty' => 3, 'status' => $index < 3 ? 'Completed' : 'Pending']);
     }
     $this->students->first()->moods()->create(['date' => '2026-11-25', 'mood' => 'Happy', 'note' => 'PRIVATE_MOOD_SENTINEL']);
-    $this->outside = User::factory()->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'Synthetic Course B', 'semester' => '2']);
+    $this->outside = User::factory()->create(['role' => 'student', 'programme' => 'DVM', 'course' => 'BAK', 'semester' => '2']);
     foreach ([$this->admin, $this->outside] as $user) {
         $user->moods()->create(['date' => '2026-11-26', 'mood' => 'Angry', 'note' => 'PRIVATE_OTHER_MOOD']);
         $user->tasks()->create(['title' => 'PRIVATE_OTHER_TASK', 'due_date' => '2026-11-26', 'priority' => 'Low', 'difficulty' => 1, 'status' => 'Pending']);
     }
     $this->students->first()->moods()->create(['date' => '2025-11-26', 'mood' => 'Sad']);
     $this->students->first()->tasks()->create(['title' => 'Outside due range', 'due_date' => '2025-11-26', 'priority' => 'Low', 'difficulty' => 1, 'status' => 'Completed']);
-    $this->filters = ['report_type' => 'cohort', 'start_date' => '2026-11-25', 'end_date' => '2026-11-26', 'programme' => 'SVM', 'course' => 'Synthetic Course A', 'semester' => '1'];
+    $this->filters = ['report_type' => 'cohort', 'start_date' => '2026-11-25', 'end_date' => '2026-11-26', 'programme' => 'SVM', 'course' => 'KPD', 'semester' => '1'];
 });
 
 afterEach(function () {
@@ -81,7 +81,7 @@ test('zero students and zero entries have safe consistent empty states', functio
 });
 
 test('small cohorts are suppressed consistently across preview print and workbook', function () {
-    $filters = array_replace($this->filters, ['programme' => 'DVM', 'course' => 'Synthetic Course B', 'semester' => '2']);
+    $filters = array_replace($this->filters, ['programme' => 'DVM', 'course' => 'BAK', 'semester' => '2']);
     $r = $this->actingAs($this->admin)->get(route('admin.reports.index', $filters))->assertOk()->assertSee('Activity statistics are withheld')->viewData('report');
     expect($r['students'])->toBe(1)->and($r['participants'])->toBeNull()->and($r['mood_entries'])->toBeNull()
         ->and($r['participation_percentage'])->toBeNull()->and($r['tasks']['total'])->toBeNull();

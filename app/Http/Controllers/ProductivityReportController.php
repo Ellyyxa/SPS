@@ -14,8 +14,9 @@ class ProductivityReportController extends Controller
         $filters=$request->validate([
             'search'=>['nullable','string','max:255'],
             'programme'=>['nullable','string',Rule::in(array_keys(config('academic.programmes')))],
+            // Preserve direct filtering for historical course values while the selector offers current choices.
             'course'=>['nullable','string','max:255'],
-            'semester'=>['nullable','string','max:255'],
+            'semester'=>['nullable','string',Rule::in(array_keys(config('academic.semesters')))],
         ]);
         $cohort=User::where('role','student');
         if (isset($filters['search']) && $filters['search']!=='') {
@@ -37,8 +38,8 @@ class ProductivityReportController extends Controller
             'tasks as completed_tasks'=>fn($query)=>$query->where('status','Completed'),
             'tasks as pending_tasks'=>fn($query)=>$query->where('status','Pending'),
         ])->withAvg('tasks','priority_score')->orderBy('name')->orderBy('id')->paginate(12)->withQueryString();
-        $courses=User::where('role','student')->whereNotNull('course')->where('course','<>','')->distinct()->orderBy('course')->pluck('course');
-        $semesters=User::where('role','student')->whereNotNull('semester')->where('semester','<>','')->distinct()->orderBy('semester')->pluck('semester');
+        $courses=array_keys(config('academic.courses'));
+        $semesters=array_keys(config('academic.semesters'));
 
         return view('admin.productivity',compact('students','summary','courses','semesters'));
     }

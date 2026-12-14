@@ -21,8 +21,9 @@ class AdminReportRequest extends FormRequest
             'start_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
             'programme' => ['nullable', 'string', Rule::in(array_keys(config('academic.programmes')))],
+            // Existing course labels remain queryable in historical report links.
             'course' => ['nullable', 'string', 'max:255'],
-            'semester' => ['nullable', 'string', 'max:255'],
+            'semester' => ['nullable', 'string', Rule::in(array_keys(config('academic.semesters')))],
         ];
     }
 

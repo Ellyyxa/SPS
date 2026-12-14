@@ -17,7 +17,7 @@ function academicEditValues(string $html): array
     $xpath = new DOMXPath($dom);
     $values = [];
     foreach (['programme', 'course', 'semester'] as $field) {
-        if ($field === 'programme') {
+        if (in_array($field, ['programme', 'course', 'semester'], true)) {
             $options = $xpath->query('//select[@name="'.$field.'"]/option[@selected]');
             expect($options->length)->toBe(1);
             $values[$field] = $options->item(0)->getAttribute('value');
@@ -72,18 +72,30 @@ test('omitted academic fields are preserved on an unrelated update', function ()
         ->toBe(['programme' => 'Legacy qualification', 'course' => null, 'semester' => '8']);
 });
 
-test('explicit academic changes work without introducing a new course catalogue', function () {
+test('explicit academic changes accept configured course and semester values', function () {
     $this->student->update(['programme' => null, 'course' => 'Legacy', 'semester' => null]);
     $changes = ['programme' => 'DVM', 'course' => 'HSK', 'semester' => '2'];
     $this->actingAs($this->admin)->patch(route('admin.students.update', $this->student), academicEditPayload($this->student, $changes))
         ->assertSessionHasNoErrors();
     expect($this->student->fresh()->only(array_keys($changes)))->toBe($changes);
     $this->student->refresh();
-    // Existing free-text backend course behavior remains supported.
+    // New course values outside the approved list are rejected.
     $this->patch(route('admin.students.update', $this->student), academicEditPayload($this->student, ['course' => 'Another course']))
-        ->assertSessionHasNoErrors();
-    expect($this->student->fresh()->course)->toBe('Another course');
+        ->assertSessionHasErrors('course');
+    expect($this->student->fresh()->course)->toBe('HSK');
 });
+
+test('Admin Edit accepts every configured course', function (string $course) {
+    $this->actingAs($this->admin)->patch(route('admin.students.update', $this->student), academicEditPayload($this->student, ['course' => $course]))
+        ->assertSessionHasNoErrors();
+    expect($this->student->fresh()->course)->toBe($course);
+})->with(['BAK', 'KPD', 'BPM', 'OPP', 'KMK', 'HBP', 'HSK']);
+
+test('Admin Edit accepts every configured semester', function (string $semester) {
+    $this->actingAs($this->admin)->patch(route('admin.students.update', $this->student), academicEditPayload($this->student, ['semester' => $semester]))
+        ->assertSessionHasNoErrors();
+    expect($this->student->fresh()->semester)->toBe($semester);
+})->with(['1', '2', '3', '4']);
 
 test('invalid submissions never partially change account or academic fields', function ($changes, $error) {
     $original = $this->student->fresh()->getAttributes();
@@ -95,8 +107,10 @@ test('invalid submissions never partially change account or academic fields', fu
     [['programme' => 'Unapproved new qualification'], 'programme'],
     [['programme' => ''], 'programme'],
     [['course' => ['KPD']], 'course'],
+    [['course' => 'Unlisted course'], 'course'],
     [['course' => ''], 'course'],
     [['semester' => ['3']], 'semester'],
+    [['semester' => '5'], 'semester'],
     [['semester' => str_repeat('x', 256)], 'semester'],
     [['email' => 'invalid-address', 'programme' => 'DVM'], 'email'],
 ]);

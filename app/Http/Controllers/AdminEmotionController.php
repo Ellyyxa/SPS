@@ -19,8 +19,9 @@ class AdminEmotionController extends Controller
             'start_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d'],
             'end_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d', 'after_or_equal:start_date', 'before_or_equal:'.today('Asia/Kuala_Lumpur')->toDateString()],
             'programme' => ['nullable', 'string', Rule::in(array_keys(config('academic.programmes')))],
+            // Legacy values remain filterable for historical reports; the selector uses current choices only.
             'course' => ['nullable', 'string', 'max:255'],
-            'semester' => ['nullable', 'string', 'max:255'],
+            'semester' => ['nullable', 'string', Rule::in(array_keys(config('academic.semesters')))],
         ]);
         $period = $filters['period'] ?? 'date';
         $today = Carbon::today('Asia/Kuala_Lumpur');
@@ -91,10 +92,8 @@ class AdminEmotionController extends Controller
             $monthly ? $cursor->addMonth() : $cursor->addDay();
         }
         $analytics = ['mode' => $monthly ? 'monthly' : 'daily', 'categories' => $distribution->keys()->all(), 'series' => $series];
-        $courses = User::where('role', 'student')->whereNotNull('course')->where('course', '<>', '')
-            ->distinct()->orderBy('course')->pluck('course');
-        $semesters = User::where('role', 'student')->whereNotNull('semester')->where('semester', '<>', '')
-            ->distinct()->orderBy('semester')->pluck('semester');
+        $courses = array_keys(config('academic.courses'));
+        $semesters = array_keys(config('academic.semesters'));
 
         return view('admin.emotions.index', compact('moods', 'distribution', 'overview', 'selectedDate', 'asOf', 'courses', 'semesters', 'period', 'start', 'end', 'entries', 'analytics'));
     }

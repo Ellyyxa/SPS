@@ -138,15 +138,12 @@
                     Course
                 </label>
 
-                <input
-                    id="course"
-                    type="text"
-                    name="course"
-                    value="{{ old('course') }}"
-                    class="admin-input w-full"
-                    placeholder="Course as recorded by the college"
-                    required
-                >
+                <select id="course" name="course" class="admin-input w-full" required>
+                    <option value="">Select course</option>
+                    @foreach(config('academic.courses') as $value => $label)
+                        <option value="{{ $value }}" @selected(old('course') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
 
                 @error('course')
                     <p class="mt-2 text-sm font-semibold text-red-600">
@@ -161,16 +158,12 @@
                     Semester
                 </label>
 
-                <input
-                    type="text"
-                    id="semester"
-                    name="semester"
-                    value="{{ old('semester') }}"
-                    maxlength="255"
-                    placeholder="Semester as recorded by the college"
-                    class="admin-input w-full"
-                    required
-                >
+                <select id="semester" name="semester" class="admin-input w-full" required>
+                    <option value="">Select semester</option>
+                    @foreach(config('academic.semesters') as $value => $label)
+                        <option value="{{ $value }}" @selected((string) old('semester') === (string) $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
 
                 @error('semester')
                     <p class="mt-2 text-sm font-semibold text-red-600">

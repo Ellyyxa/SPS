@@ -122,6 +122,19 @@ test('multi-year custom chart contains bounded monthly summaries rather than raw
         ->and($chart['series'][35]['counts']['Sad'])->toBe(1);
 });
 
+test('history page labels check-in and history separately and shows today completion', function () {
+    $this->student->moods()->create(['date' => '2027-01-03', 'mood' => 'Happy']);
+    $response = $this->actingAs($this->student)->get(route('moods.index'))->assertOk()
+        ->assertSee('Daily Emotion Check-in')->assertSee('Mood History')
+        ->assertSee('Today’s daily check-in is complete.');
+    $xpath = new DOMDocument();
+    @$xpath->loadHTML('<?xml encoding="UTF-8"'.$response->getContent());
+    $links = new DOMXPath($xpath);
+    expect($links->evaluate('count(//nav[@aria-label="Student navigation"]//a[contains(., "Daily Emotion Check-in")])'))->toBe(1.0)
+        ->and($links->evaluate('count(//nav[@aria-label="Student navigation"]//a[contains(., "Mood History")])'))->toBe(1.0);
+    $response->assertSee('href="'.route('moods.create').'"', false)->assertSee('href="'.route('moods.index').'"', false);
+});
+
 test('history requires a mood today and guests remain blocked', function () {
     $this->get(route('moods.index'))->assertRedirect(route('login'));
     $this->actingAs($this->student)->get(route('moods.index'))->assertRedirect(route('moods.create'));

@@ -140,7 +140,7 @@ test('verification endpoints require authentication', function () {
 test('registration ignores requested admin role and verification timestamps', function () {
     $this->post(route('register'), [
         'student_id' => 'SELF-REGISTRATION', 'name' => 'Registration fixture', 'email' => 'registration@example.test',
-        'programme' => 'SVM', 'course' => 'Recorded course', 'semester' => '3',
+        'programme' => 'SVM', 'course' => 'KPD', 'semester' => '3',
         'password' => 'password', 'password_confirmation' => 'password', 'role' => 'admin', 'email_verified_at' => now()->toDateTimeString(),
     ])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
     $user = User::where('student_id', 'SELF-REGISTRATION')->sole();

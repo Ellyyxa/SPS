@@ -97,9 +97,9 @@ test('confirmation creates only pending students and individual mailed links act
     $before = $existing->fresh()->getAttributes();
     $this->actingAs($admin);
     $token = activationTestPreview($this,
-        "0001,Student One,one@example.test,SVM,Course,1\n".
-        "0002,Student Two,two@example.test,DVM,Course,2\n".
-        "EXISTING,Replacement,existing@example.test,SVM,Course,1\n");
+        "0001,Student One,one@example.test,SVM,KPD,1\n".
+        "0002,Student Two,two@example.test,DVM,KPD,2\n".
+        "EXISTING,Replacement,existing@example.test,SVM,KPD,1\n");
     $confirm = ['preview_token' => $token, 'reviewed' => '1', 'account_status' => 'active'];
     $result = $this->post(route('admin.students.import.confirm'), $confirm)->assertOk()
         ->assertSee('2 students created with Pending Activation')->assertSee('accepted 2 invitations');
@@ -186,7 +186,7 @@ test('failed invitation delivery is visible, leaves a pending account, and can b
         throw new RuntimeException('private transport diagnostic');
     });
     $this->actingAs(User::factory()->create(['role' => 'admin']));
-    $token = activationTestPreview($this, "001,Student,student@example.test,SVM,Course,1\n");
+    $token = activationTestPreview($this, "001,Student,student@example.test,SVM,KPD,1\n");
     $this->post(route('admin.students.import.confirm'), ['preview_token' => $token, 'reviewed' => '1'])
         ->assertOk()->assertSee('1 invitations could not be sent')->assertDontSee('private transport diagnostic');
     $student = User::where('student_id', '001')->sole();
@@ -207,7 +207,7 @@ test('deployment opt-in and a private mail transport are required and only Admin
     $this->post($send)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create(['role' => 'student']))->post($send)->assertForbidden();
     $this->actingAs($admin);
-    $token = activationTestPreview($this, "001,Student,student@example.test,SVM,Course,1\n");
+    $token = activationTestPreview($this, "001,Student,student@example.test,SVM,KPD,1\n");
     $confirm = ['preview_token' => $token, 'reviewed' => '1'];
     config(['student_onboarding.import_enabled' => false]);
     $this->post(route('admin.students.import.confirm'), $confirm)->assertServiceUnavailable();
@@ -221,7 +221,7 @@ test('deployment opt-in and a private mail transport are required and only Admin
 test('a unique conflict after revalidation rolls back the entire batch before any invitation', function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']));
     $token = activationTestPreview($this,
-        "001,First,first@example.test,SVM,Course,1\n002,Second,second@example.test,SVM,Course,1\n");
+        "001,First,first@example.test,SVM,KPD,1\n002,Second,second@example.test,SVM,KPD,1\n");
     $this->mock(StudentAccountImport::class)->shouldReceive('create')->once()->andReturnUsing(function ($proposed) {
         User::factory()->create(['student_id' => '002', 'email' => 'competing@example.test']);
         return (new StudentAccountImport)->create($proposed);
@@ -240,7 +240,7 @@ test('manual student creation and the database default keep existing-style accou
         'name' => 'Manual Student',
         'email' => 'manual@example.test',
         'programme' => 'DVM',
-        'course' => 'Course',
+        'course' => 'KPD',
         'semester' => '1',
         'account_status' => 'pending_activation',
     ] + activationTestPassword())->assertSessionHasNoErrors();

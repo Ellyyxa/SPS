@@ -78,8 +78,8 @@ class AdminAggregateReport
         $students = User::query()->where('role', 'student');
 
         return [
-            'courses' => (clone $students)->whereNotNull('course')->where('course', '<>', '')->distinct()->orderBy('course')->pluck('course'),
-            'semesters' => (clone $students)->whereNotNull('semester')->where('semester', '<>', '')->distinct()->orderBy('semester')->pluck('semester'),
+            'courses' => array_keys(config('academic.courses')),
+            'semesters' => array_keys(config('academic.semesters')),
         ];
     }
 }

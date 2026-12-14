@@ -36,8 +36,8 @@ class RegisteredUserController extends Controller
     'name' => ['required', 'string', 'max:255'],
     'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
     'programme' => ['required', 'string', Rule::in(array_keys(config('academic.programmes')))],
-    'course' => ['required', 'string', 'max:255'],
-    'semester' => ['required', 'string', 'max:255'],
+    'course' => ['required', 'string', Rule::in(array_keys(config('academic.courses')))],
+    'semester' => ['required', 'string', Rule::in(array_keys(config('academic.semesters')))],
     'password' => ['required', 'confirmed', Rules\Password::defaults()],
 ]);
 
