@@ -12,6 +12,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="student-shell font-sans antialiased">
+        <x-demo-data-banner />
         <div x-data="{ mobileOpen: false }" class="min-h-screen">
             <div x-show="mobileOpen" x-transition.opacity class="fixed inset-0 z-30 bg-slate-950/40 md:hidden" @click="mobileOpen = false"></div>
 

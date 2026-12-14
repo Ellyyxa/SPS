@@ -19,6 +19,12 @@ class SendTaskDueReminders extends Command
 
     public function handle(TaskReminderEmailService $emails): int
     {
+        if (config('demo_mode.enabled')) {
+            $this->info('Demo Mode is enabled; task reminders were not generated or delivered.');
+
+            return self::SUCCESS;
+        }
+
         $dueDate = Carbon::today('Asia/Kuala_Lumpur')->addDays(3)->toDateString();
         $created = 0;
         $failed = 0;

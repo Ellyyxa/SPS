@@ -10,6 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="login-page font-sans antialiased">
+    <x-demo-data-banner />
     <main class="login-shell">
         <section class="login-promo" aria-labelledby="login-promo-title">
             <div class="login-promo-content">

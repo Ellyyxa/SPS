@@ -20,6 +20,10 @@ class TaskReminderEmailService
 
     public function processDue(): void
     {
+        if (config('demo_mode.enabled')) {
+            return;
+        }
+
         // A timeout is not proof of failed delivery. Never automatically reclaim it.
         TaskReminderEmailDelivery::where('status', 'sending')
             ->where('claimed_at', '<=', now()->subMinutes(self::CLAIM_REVIEW_MINUTES))
@@ -47,6 +51,10 @@ class TaskReminderEmailService
 
     public function deliver(int $id): void
     {
+        if (config('demo_mode.enabled')) {
+            return;
+        }
+
         $token = (string) Str::uuid();
         // Atomic compare-and-set: no transaction/row lock survives this statement.
         $claimed = TaskReminderEmailDelivery::whereKey($id)

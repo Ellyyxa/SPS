@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\GamificationService;
+use App\Services\SyntheticDemoActivityRecorder;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -102,7 +103,7 @@ class MoodController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request, GamificationService $gamification)
+    public function store(Request $request, GamificationService $gamification, SyntheticDemoActivityRecorder $demoActivity)
     {
         $user = $request->user();
         abort_unless($user && $user->role === 'student', 403);
@@ -122,7 +123,7 @@ class MoodController extends Controller
         $date = $validated['date'] ?? $today->toDateString();
 
         try {
-            $created = DB::transaction(function () use ($user, $validated, $date, $gamification) {
+            $created = DB::transaction(function () use ($user, $validated, $date, $gamification, $demoActivity) {
                 // Serialize submissions for this student, including different represented days.
                 $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
@@ -130,11 +131,16 @@ class MoodController extends Controller
                     return false;
                 }
 
+                $datasetId = $demoActivity->datasetIdFor($user);
                 $mood = $user->moods()->create([
                     'mood' => $validated['mood'],
                     'note' => $validated['note'] ?? null,
                     'date' => $date,
+                    'synthetic_dataset_id' => $datasetId,
                 ]);
+                if ($datasetId !== null) {
+                    $demoActivity->recordCreated('mood', $mood, $datasetId);
+                }
 
                 // Date-based identity survives replacement of the mood record.
                 $awarded = $gamification->award(

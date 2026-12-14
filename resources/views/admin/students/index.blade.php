@@ -279,20 +279,26 @@
 
                             {{-- Tasks --}}
                             <td class="px-6 py-5">
-
-                                <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                                    {{ $student->tasks_count }}
-                                </span>
+                                @if (!$activityMetricsSafe && in_array($student->student_id, config('demo_mode.student_ids', []), true))
+                                    <span class="text-xs text-slate-500">Hidden during data safety review</span>
+                                @else
+                                    <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                                        {{ $student->tasks_count }}
+                                    </span>
+                                @endif
 
                             </td>
 
 
                             {{-- Completed --}}
                             <td class="px-6 py-5">
-
-                                <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                                    {{ $student->completed_tasks }}
-                                </span>
+                                @if (!$activityMetricsSafe && in_array($student->student_id, config('demo_mode.student_ids', []), true))
+                                    <span class="text-xs text-slate-500">Hidden during data safety review</span>
+                                @else
+                                    <span class="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                                        {{ $student->completed_tasks }}
+                                    </span>
+                                @endif
 
                             </td>
 

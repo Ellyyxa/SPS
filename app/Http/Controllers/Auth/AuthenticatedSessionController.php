@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureStudentMoodCheckIn;
+use App\Services\DemoModeSafetyGuard;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request, EnsureStudentMoodCheckIn $checkIn): RedirectResponse
+    public function store(LoginRequest $request, EnsureStudentMoodCheckIn $checkIn, DemoModeSafetyGuard $demoSafety): RedirectResponse
     {
         $request->authenticate();
 
@@ -31,6 +32,13 @@ class AuthenticatedSessionController extends Controller
 
         if ($checkIn->requiredFor($request->user())) {
             return redirect()->route('moods.create');
+        }
+
+        if ($request->user()->role === 'admin' && ! $demoSafety->reportsAreSafe()) {
+            return redirect()->route('admin.students.index')->with(
+                'warning',
+                'Aggregate reporting is temporarily unavailable while synthetic data safety is reviewed.'
+            );
         }
 
         return redirect()->route(

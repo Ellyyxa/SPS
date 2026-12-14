@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>{{ $title ?? 'SPS Admin' }}</title><link rel="preconnect" href="https://fonts.bunny.net"><link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
-<body class="admin-shell font-sans antialiased"><div x-data="{ mobileOpen: false }" class="min-h-screen"><div x-show="mobileOpen" x-transition.opacity class="fixed inset-0 z-30 bg-slate-950/50 md:hidden" @click="mobileOpen=false"></div><aside class="admin-sidebar fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col transition-transform duration-300 md:translate-x-0" :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"><div class="flex items-center justify-between px-6 pt-7"><a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
+<body class="admin-shell font-sans antialiased"><x-demo-data-banner /><div x-data="{ mobileOpen: false }" class="min-h-screen"><div x-show="mobileOpen" x-transition.opacity class="fixed inset-0 z-30 bg-slate-950/50 md:hidden" @click="mobileOpen=false"></div><aside class="admin-sidebar fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col transition-transform duration-300 md:translate-x-0" :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"><div class="flex items-center justify-between px-6 pt-7"><a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
     <img
         src="{{ asset('images/branding/sps-logo.png') }}"
         alt="SPS Logo"

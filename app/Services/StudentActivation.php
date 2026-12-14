@@ -17,6 +17,10 @@ class StudentActivation
 
     public function invitationMailer(): ?string
     {
+        if (config('demo_mode.enabled')) {
+            return null;
+        }
+
         $name = config('student_onboarding.activation_mailer');
         $mailers = config('mail.mailers', []);
         $mailer = is_string($name) ? ($mailers[$name] ?? null) : null;

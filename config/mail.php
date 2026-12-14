@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('SPS_DEMO_MODE', false) ? 'array' : env('MAIL_MAILER', 'log'),
 
     /*
     |--------------------------------------------------------------------------

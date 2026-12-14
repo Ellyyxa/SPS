@@ -11,10 +11,11 @@ class AdminReportWorkbook
     public function build(array $report): Spreadsheet
     {
         $book = new Spreadsheet;
-        $book->getProperties()->setCreator('SPS')->setTitle($report['title']);
+        $title = $this->reportTitle($report['title']);
+        $book->getProperties()->setCreator('SPS')->setTitle($title);
         $summary = $book->getActiveSheet()->setTitle('Report Summary');
         $this->rows($summary, [
-            ['SPS — '.$report['title'], 'Value'],
+            [$title, 'Value'],
             ['Current student accounts', $report['students']],
             ['Unique check-in participants', $report['participants']],
             ['Period participation (%)', $report['participation_percentage']],
@@ -56,6 +57,11 @@ class AdminReportWorkbook
         $book->setActiveSheetIndex(0);
 
         return $book;
+    }
+
+    protected function reportTitle(string $title): string
+    {
+        return config('demo_mode.enabled') ? 'DEMO DATA — SYNTHETIC ONLY — '.$title : $title;
     }
 
     protected function rows(Worksheet $sheet, array $rows): void

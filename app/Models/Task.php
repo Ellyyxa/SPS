@@ -15,6 +15,7 @@ class Task extends Model
         'status',
         'difficulty', 
         'priority_score',
+        'synthetic_dataset_id',
     ];
 
 

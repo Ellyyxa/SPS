@@ -4,6 +4,7 @@ use App\Models\GamificationStreakDay;
 use App\Models\Mood;
 use App\Models\User;
 use App\Models\XpTransaction;
+use App\Http\Middleware\EnsureDemoModeDataIsSafe;
 use App\Services\GamificationService;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -211,6 +212,8 @@ test('a propagated unique violation becomes friendly only when the same dated mo
     $failure = new UniqueConstraintViolationException('sqlite', 'insert into moods', [], new PDOException('Simulated concurrent insert'));
     // Simulate the transaction propagating a competing insert failure after rollback.
     DB::partialMock()->shouldReceive('transaction')->once()->andThrow($failure);
+    // This case mocks the DB facade transaction method and is focused on the controller's collision handling.
+    $this->withoutMiddleware(EnsureDemoModeDataIsSafe::class);
     $this->actingAs($this->student)->post(route('moods.store'), ['date' => '2026-11-01', 'mood' => 'Happy'])
         ->assertRedirect(route('dashboard'))->assertSessionHas('error');
     expect($mood->fresh()->mood)->toBe('Neutral')
@@ -221,6 +224,8 @@ test('a propagated unique violation becomes friendly only when the same dated mo
 test('an unrelated unique failure is rethrown rather than reported as a duplicate mood', function () {
     $failure = new UniqueConstraintViolationException('sqlite', 'insert into xp_transactions', [], new PDOException('Unrelated unique violation'));
     DB::partialMock()->shouldReceive('transaction')->once()->andThrow($failure);
+    // This case mocks the DB facade transaction method and is focused on exception propagation.
+    $this->withoutMiddleware(EnsureDemoModeDataIsSafe::class);
     $this->withoutExceptionHandling();
     expect(fn () => $this->actingAs($this->student)->post(route('moods.store'), ['mood' => 'Happy']))
         ->toThrow(UniqueConstraintViolationException::class);

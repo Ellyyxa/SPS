@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Services\GamificationService;
+use App\Services\SyntheticDemoActivityRecorder;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,15 +36,19 @@ class TaskController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, SyntheticDemoActivityRecorder $demoActivity)
     {
         $data = $this->validatedTaskData($request);
+        $datasetId = $demoActivity->datasetIdFor($request->user());
 
-        DB::transaction(function () use ($request, $data) {
-            $task = $request->user()->tasks()->make($data);
+        DB::transaction(function () use ($request, $data, $datasetId, $demoActivity) {
+            $task = $request->user()->tasks()->make($data + ['synthetic_dataset_id' => $datasetId]);
             $task->priority_score = $this->calculatePriorityScore($task);
             if (! $task->saveOrFail()) {
                 throw new \RuntimeException('Task creation could not be saved.');
+            }
+            if ($datasetId !== null) {
+                $demoActivity->recordCreated('task', $task, $datasetId);
             }
         });
 
@@ -148,13 +153,18 @@ class TaskController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Task $task)
+    public function destroy(Task $task, SyntheticDemoActivityRecorder $demoActivity)
     {
         if ($task->user_id !== auth()->id()) {
             abort(403);
         }
 
-        $task->delete();
+        DB::transaction(function () use ($task, $demoActivity) {
+            $locked = Task::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->user_id === auth()->id(), 403);
+            $demoActivity->recordDeleted('task', $locked);
+            $locked->delete();
+        });
 
         return redirect()->route('tasks.index')
             ->with('success', 'Task deleted successfully.');

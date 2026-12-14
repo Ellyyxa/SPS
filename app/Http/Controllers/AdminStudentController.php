@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\StudentActivation;
+use App\Services\DemoModeSafetyGuard;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -35,8 +36,9 @@ class AdminStudentController extends Controller
 
         $courses = array_keys(config('academic.courses'));
         $semesters = array_keys(config('academic.semesters'));
+        $activityMetricsSafe = app(DemoModeSafetyGuard::class)->reportsAreSafe();
 
-        return view('admin.students.index', compact('students', 'courses', 'semesters'));
+        return view('admin.students.index', compact('students', 'courses', 'semesters', 'activityMetricsSafe'));
     }
 
     public function create()

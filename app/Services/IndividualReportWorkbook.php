@@ -13,11 +13,12 @@ class IndividualReportWorkbook extends AdminReportWorkbook
     {
         Gate::authorize(StudentMonitoringReport::EXPORT_GATE, (string) $report['student']['id']);
         $book = new Spreadsheet;
-        $book->getProperties()->setCreator('SPS')->setTitle($report['title']);
+        $title = $this->reportTitle($report['title']);
+        $book->getProperties()->setCreator('SPS')->setTitle($title);
         $student = $report['student'];
         $summary = $book->getActiveSheet()->setTitle('Student Summary');
         $this->rows($summary, [
-            ['SPS — '.$report['title'], 'Value'],
+            [$title, 'Value'],
             ['College', $report['college']],
             ['Student name', $student['name']],
             ['Student ID', $student['student_id'] ?? 'Not recorded'],

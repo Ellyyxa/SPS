@@ -12,11 +12,11 @@ use App\Http\Controllers\Auth\StudentActivationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('activate-student', [StudentActivationController::class, 'show'])->name('student.activation.show');
+Route::get('activate-student', [StudentActivationController::class, 'show'])->middleware('demo.onboarding')->name('student.activation.show');
 Route::post('activate-student', [StudentActivationController::class, 'store'])
-    ->middleware('throttle:10,1')->name('student.activation.store');
+    ->middleware(['demo.onboarding', 'throttle:10,1'])->name('student.activation.store');
 
-Route::middleware(['public-registration', 'guest'])->group(function () {
+Route::middleware(['public-registration', 'demo.onboarding', 'guest'])->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 

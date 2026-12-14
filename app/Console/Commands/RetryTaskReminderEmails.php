@@ -13,6 +13,12 @@ class RetryTaskReminderEmails extends Command
 
     public function handle(TaskReminderEmailService $emails): int
     {
+        if (config('demo_mode.enabled')) {
+            $this->info('Demo Mode is enabled; reminder email retries are disabled.');
+
+            return self::SUCCESS;
+        }
+
         $emails->processDue();
         $review = TaskReminderEmailDelivery::whereIn('status', ['failed', 'uncertain'])->count();
         $this->info("Task reminder email pass completed; {$review} delivery record(s) require operator review.");

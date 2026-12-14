@@ -15,6 +15,12 @@ class SendEveningEmotionReminders extends Command
 
     public function handle(): int
     {
+        if (config('demo_mode.enabled')) {
+            $this->info('Demo Mode is enabled; evening reminders were not generated.');
+
+            return self::SUCCESS;
+        }
+
         $date = Carbon::today('Asia/Kuala_Lumpur')->toDateString();
         $created = 0;
 

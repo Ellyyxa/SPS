@@ -27,6 +27,9 @@
 </head>
 <body>
 <main>
+    @if (config('demo_mode.enabled'))
+        <p class="report-notice"><strong>DEMO DATA — SYNTHETIC ONLY.</strong> This report is generated from fictitious demonstration activity. It is not official student, counselling or productivity data.</p>
+    @endif
     <nav class="print-actions" aria-label="Print actions">
         <button type="button" data-report-print>Print / Save as PDF</button>
         <a href="{{ $previewUrl ?? route('admin.reports.index', $report['filters']) }}">Back to report preview</a>

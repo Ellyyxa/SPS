@@ -22,6 +22,10 @@ class GamificationService
 
     public function profile(User $user): GamificationProfile
     {
+        if (config('demo_mode.enabled')) {
+            return new GamificationProfile(['user_id' => $user->id]);
+        }
+
         return GamificationProfile::firstOrCreate([
             'user_id' => $user->id,
         ]);
@@ -86,6 +90,10 @@ class GamificationService
         string $rewardKey,
         bool $checkAchievements = true
     ): bool {
+        if (config('demo_mode.enabled')) {
+            return false;
+        }
+
         return DB::transaction(function () use (
             $user,
             $amount,
@@ -141,6 +149,10 @@ class GamificationService
 
     public function qualifyDay(User $user, Carbon $date): void
     {
+        if (config('demo_mode.enabled')) {
+            return;
+        }
+
         DB::transaction(function () use ($user, $date) {
             $profile = $this->profile($user);
 

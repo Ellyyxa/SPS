@@ -16,6 +16,7 @@ class Mood extends Model
         'mood',
         'note',
         'date',
+        'synthetic_dataset_id',
     ];
 
 
