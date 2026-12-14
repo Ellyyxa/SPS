@@ -1,5 +1,9 @@
 <?php
 
+beforeEach(function () {
+    config(['student_onboarding.public_registration_enabled' => true]);
+});
+
 test('registration screen can be rendered', function () {
     $response = $this->get('/register');
 

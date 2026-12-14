@@ -89,18 +89,19 @@ test('verification and already-verified redirects use the correct role dashboard
     Notification::assertNothingSent();
 })->with([['student', 'dashboard'], ['admin', 'admin.dashboard']]);
 
-test('unverified account access and login destinations remain unchanged', function ($role, $destination) {
+test('unverified accounts are sent to verification before protected features', function ($role, $destination) {
     $user = User::factory()->unverified()->create(['role' => $role]);
     if ($role === 'student') {
         $user->moods()->create(['date' => today('Asia/Kuala_Lumpur')->toDateString(), 'mood' => 'Neutral']);
     }
-    expect($user instanceof MustVerifyEmail)->toBeFalse();
+    expect($user instanceof MustVerifyEmail)->toBeTrue();
     $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route($destination));
-    $this->get(route($destination))->assertOk();
-    $this->get(route($role === 'admin' ? 'admin.profile.edit' : 'profile.edit'))->assertOk();
+    $this->get(route($destination))->assertRedirect(route('verification.notice'));
+    $this->get(route($role === 'admin' ? 'admin.profile.edit' : 'profile.edit'))->assertRedirect(route('verification.notice'));
     if ($role === 'student') {
-        foreach (['tasks.index', 'calendar', 'moods.index', 'penguin', 'notifications.index'] as $route) $this->get(route($route))->assertOk();
-        $this->get(route('admin.dashboard'))->assertForbidden();
+        foreach (['tasks.index', 'calendar', 'moods.index', 'penguin', 'notifications.index'] as $route) $this->get(route($route))->assertRedirect(route('verification.notice'));
+        $verifiedStudent = User::factory()->create(['role' => 'student']);
+        $this->actingAs($verifiedStudent)->get(route('admin.dashboard'))->assertForbidden();
     }
     expect($user->fresh()->email_verified_at)->toBeNull();
 })->with([['student', 'dashboard'], ['admin', 'admin.dashboard']]);
@@ -138,14 +139,17 @@ test('verification endpoints require authentication', function () {
 });
 
 test('registration ignores requested admin role and verification timestamps', function () {
+    config(['student_onboarding.public_registration_enabled' => true]);
+
     $this->post(route('register'), [
         'student_id' => 'SELF-REGISTRATION', 'name' => 'Registration fixture', 'email' => 'registration@example.test',
         'programme' => 'SVM', 'course' => 'KPD', 'semester' => '3',
         'password' => 'password', 'password_confirmation' => 'password', 'role' => 'admin', 'email_verified_at' => now()->toDateTimeString(),
     ])->assertSessionHasNoErrors()->assertRedirect(route('dashboard'));
     $user = User::where('student_id', 'SELF-REGISTRATION')->sole();
-    expect($user->role)->toBe('student')->and($user->email_verified_at)->toBeNull();
-    Notification::assertNothingSent();
+    expect($user->role)->toBe('student')->and($user->hasActiveAccount())->toBeTrue()->and($user->email_verified_at)->toBeNull();
+    Notification::assertSentTo($user, VerifyEmail::class);
+    $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
 });
 
 test('password recovery stays available for unverified users without verifying or changing another account', function ($role) {

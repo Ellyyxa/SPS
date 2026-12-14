@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\StudentActivation;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -65,6 +66,8 @@ public function store(Request $request)
         'password' => Hash::make($validated['password']),
         'role' => 'student',
     ]);
+
+    event(new Registered($student));
 
     return redirect()
         ->route('admin.students.show', $student)

@@ -97,6 +97,7 @@ class StudentActivation
 
             $student->password = Hash::make($password);
             $student->remember_token = Str::random(60);
+            $student->email_verified_at ??= now();
             $student->account_status = User::ACCOUNT_ACTIVE;
             if (! $student->save()) {
                 return false;

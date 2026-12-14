@@ -2,6 +2,10 @@
 
 use App\Models\User;
 
+beforeEach(function () {
+    config(['student_onboarding.public_registration_enabled' => true]);
+});
+
 function academicRegistrationInput(array $changes = []): array
 {
     return array_replace([

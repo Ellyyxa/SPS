@@ -137,7 +137,7 @@ test('confirmation creates only pending students and individual mailed links act
     $this->assertDatabaseMissing('student_activation_tokens', ['email' => $two->email]);
     $this->assertDatabaseMissing('password_reset_tokens', ['email' => $two->email]);
     expect($two->fresh()->hasActiveAccount())->toBeTrue()
-        ->and($two->fresh()->email_verified_at)->toBeNull()
+        ->and($two->fresh()->hasVerifiedEmail())->toBeTrue()
         ->and(Hash::check(activationTestPassword()['password'], $two->fresh()->password))->toBeTrue()
         ->and($one->fresh()->isPendingStudent())->toBeTrue();
 

@@ -16,12 +16,14 @@ Route::get('activate-student', [StudentActivationController::class, 'show'])->na
 Route::post('activate-student', [StudentActivationController::class, 'store'])
     ->middleware('throttle:10,1')->name('student.activation.store');
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['public-registration', 'guest'])->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store']);
+});
 
+Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
