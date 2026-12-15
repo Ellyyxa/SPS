@@ -86,11 +86,20 @@
                 {{ $gamificationLevel['name'] }}
             </p>
 
-            <p class="mt-1 text-sm leading-6 text-slate-600">
-                {{ number_format($gamificationProfile->total_xp) }} XP
-                · 🔥 {{ $gamificationProfile->current_streak }}
-                {{ $gamificationProfile->current_streak == 1 ? 'day' : 'days' }} streak
-            </p>
+            @if ($gamificationIsSimulated)
+                <p class="mt-1 text-sm leading-6 text-slate-600">
+                    {{ number_format($gamificationProfile->total_xp) }} Simulated Demo XP
+                </p>
+                <p class="mt-1 text-xs text-purple-700">
+                    Display-only estimate from completed synthetic tasks. No XP is stored.
+                </p>
+            @else
+                <p class="mt-1 text-sm leading-6 text-slate-600">
+                    {{ number_format($gamificationProfile->total_xp) }} XP
+                    · 🔥 {{ $gamificationProfile->current_streak }}
+                    {{ $gamificationProfile->current_streak == 1 ? 'day' : 'days' }} streak
+                </p>
+            @endif
 
             <div class="mt-4">
                 <div class="mb-2 flex items-center justify-between gap-3 text-xs font-bold text-slate-500">

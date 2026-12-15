@@ -47,15 +47,19 @@
         </h2>
 
         <p class="mt-3 leading-7 text-slate-600">
-            Complete tasks and check in with your wellbeing to earn XP,
-            build your streak and evolve your penguin.
+            @if ($gamificationIsSimulated)
+                Demo XP is a display-only estimate from completed synthetic tasks. It is not stored as earned XP, and streaks and achievements remain untracked.
+            @else
+                Complete tasks and check in with your wellbeing to earn XP,
+                build your streak and evolve your penguin.
+            @endif
         </p>
 
         {{-- XP --}}
         <div class="mt-6">
 
             <div class="flex items-center justify-between gap-4 text-sm font-bold text-slate-700">
-                <span>{{ number_format($profile->total_xp) }} Total XP</span>
+                <span>{{ number_format($profile->total_xp) }} {{ $gamificationIsSimulated ? 'Simulated Demo XP' : 'Total XP' }}</span>
 
                 @if ($nextLevel)
                     <span>

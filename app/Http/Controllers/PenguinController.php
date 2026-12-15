@@ -72,6 +72,7 @@ class PenguinController extends Controller
             'level' => $level,
             'nextLevel' => $next,
             'progressPercent' => $percent,
+            'gamificationIsSimulated' => $progress['simulated'],
             'penguinImage' => $penguinImage,
             'achievements' => $achievements,
         ]);

@@ -58,6 +58,7 @@ class DashboardController extends Controller
         $gamificationLevel = $gamificationProgress['level'];
         $gamificationNextLevel = $gamificationProgress['next'];
         $gamificationPercent = $gamificationProgress['percent'];
+        $gamificationIsSimulated = $gamificationProgress['simulated'];
 
         $penguinImage = asset(
             'images/gamification/penguin-level-' .
@@ -80,6 +81,7 @@ class DashboardController extends Controller
             'gamificationLevel',
             'gamificationNextLevel',
             'gamificationPercent',
+            'gamificationIsSimulated',
             'penguinImage'
         ));
     }
