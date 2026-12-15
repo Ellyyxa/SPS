@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Mood;
+use App\Models\Notification;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -39,8 +40,9 @@ final class SyntheticDemoDatasetGenerator
         if ($existing?->status === 'active') {
             $students = $this->assertManifestUsers($existing);
             $records = $this->assertManifestRecords($existing, $students);
+            $this->assertNotificationManifest($existing, $students);
             $this->assertNoUnmanifestedActivity($students, $records);
-            $this->assertNoSideEffects($students);
+            $this->assertNoSideEffects($students, (string) $existing->id);
 
             return $this->summary((string) $existing->id, 'already-applied', $students);
         }
@@ -147,14 +149,16 @@ final class SyntheticDemoDatasetGenerator
         $dataset = $this->activeDataset($datasetId);
         $students = $this->assertManifestUsers($dataset);
         $records = $this->assertManifestRecords($dataset, $students);
+        $notificationIds = $this->assertNotificationManifest($dataset, $students);
         $this->assertNoUnmanifestedActivity($students, $records);
-        $this->assertNoSideEffects($students);
+        $this->assertNoSideEffects($students, (string) $dataset->id);
 
         return [
             'status' => 'cleanup-dry-run',
             'dataset_id' => $dataset->id,
             'tasks' => count($records['task']),
             'moods' => count($records['mood']),
+            'notifications' => count($notificationIds),
             'writes' => false,
         ];
     }
@@ -170,12 +174,18 @@ final class SyntheticDemoDatasetGenerator
         $dataset = $this->activeDataset($datasetId);
         $students = $this->assertManifestUsers($dataset);
         $records = $this->assertManifestRecords($dataset, $students);
+        $notificationIds = $this->assertNotificationManifest($dataset, $students);
 
-        DB::transaction(function () use ($dataset, $students, $records): void {
+        DB::transaction(function () use ($dataset, $students, $records, $notificationIds): void {
             // Recheck under the transaction immediately before deleting exact manifest IDs.
-            $this->assertNoSideEffects($students);
+            $freshNotificationIds = $this->assertNotificationManifest($dataset, $students);
+            if ($freshNotificationIds !== $notificationIds) {
+                throw new RuntimeException('Synthetic notification ownership changed before cleanup.');
+            }
+            $this->assertNoSideEffects($students, (string) $dataset->id);
             $this->assertNoUnmanifestedActivity($students, $records);
 
+            Notification::whereIn('id', $notificationIds)->delete();
             DB::table('moods')->whereIn('id', $records['mood'])->delete();
             DB::table('tasks')->whereIn('id', $records['task'])->delete();
             DB::table('synthetic_datasets')->where('id', $dataset->id)->update([
@@ -186,6 +196,7 @@ final class SyntheticDemoDatasetGenerator
         return [
             'status' => 'cleaned', 'dataset_id' => $dataset->id,
             'tasks_removed' => $preview['tasks'], 'moods_removed' => $preview['moods'],
+            'notifications_removed' => $preview['notifications'],
             'users_removed' => 0,
         ];
     }
@@ -194,8 +205,9 @@ final class SyntheticDemoDatasetGenerator
     public function officialReadiness(): array
     {
         $schema = DB::getSchemaBuilder();
-        $ownershipSchemaAvailable = collect(['synthetic_datasets', 'synthetic_dataset_users', 'synthetic_dataset_records'])
+        $ownershipSchemaAvailable = collect(['synthetic_datasets', 'synthetic_dataset_users', 'synthetic_dataset_records', 'synthetic_dataset_notifications'])
             ->every(fn ($table) => $schema->hasTable($table))
+            && $schema->hasColumn('synthetic_datasets', 'expected_notification_count')
             && $schema->hasColumn('tasks', 'synthetic_dataset_id')
             && $schema->hasColumn('moods', 'synthetic_dataset_id');
         $active = $schema->hasTable('synthetic_datasets')
@@ -263,7 +275,7 @@ final class SyntheticDemoDatasetGenerator
             throw new RuntimeException('Synthetic data generation requires SPS_DEMO_MODE=true.');
         }
 
-        foreach (['synthetic_datasets', 'synthetic_dataset_users', 'synthetic_dataset_records'] as $table) {
+        foreach (['synthetic_datasets', 'synthetic_dataset_users', 'synthetic_dataset_records', 'synthetic_dataset_notifications'] as $table) {
             if (! DB::getSchemaBuilder()->hasTable($table)) {
                 throw new RuntimeException('Synthetic dataset manifest migration is required before generation.');
             }
@@ -316,11 +328,11 @@ final class SyntheticDemoDatasetGenerator
     }
 
     /** @param list<User> $students */
-    private function assertNoSideEffects(array $students): void
+    private function assertNoSideEffects(array $students, ?string $datasetId = null): void
     {
         $ids = array_map(fn (User $user) => $user->id, $students);
         foreach ([
-            'notifications' => 'user_id', 'gamification_profiles' => 'user_id',
+            'gamification_profiles' => 'user_id',
             'xp_transactions' => 'user_id', 'gamification_streak_days' => 'user_id',
             'user_achievements' => 'user_id',
         ] as $table => $column) {
@@ -334,6 +346,17 @@ final class SyntheticDemoDatasetGenerator
             if ($query->exists()) {
                 throw new RuntimeException('Related notifications, gamification or reminder side effects exist; refusing cleanup or generation.');
             }
+        }
+
+        if (! DB::getSchemaBuilder()->hasTable('synthetic_dataset_notifications')) {
+            throw new RuntimeException('Synthetic notification ownership migration is required.');
+        }
+        $ownedNotificationIds = $datasetId === null
+            ? []
+            : DB::table('synthetic_dataset_notifications')->where('dataset_id', $datasetId)->orderBy('notification_id')->pluck('notification_id')->map(fn ($id) => (int) $id)->all();
+        $actualNotificationIds = Notification::whereIn('user_id', $ids)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($actualNotificationIds !== $ownedNotificationIds) {
+            throw new RuntimeException('Related notifications include records without exact synthetic dataset ownership.');
         }
 
         if (DB::getSchemaBuilder()->hasTable('task_reminder_email_deliveries')) {
@@ -487,6 +510,43 @@ final class SyntheticDemoDatasetGenerator
     }
 
     /** @param list<User> $students
+     *  @return list<int>
+     */
+    private function assertNotificationManifest(object $dataset, array $students): array
+    {
+        if (! DB::getSchemaBuilder()->hasTable('synthetic_dataset_notifications')
+            || ! DB::getSchemaBuilder()->hasColumn('synthetic_datasets', 'expected_notification_count')) {
+            throw new RuntimeException('Synthetic notification ownership migration is required.');
+        }
+
+        $rows = DB::table('synthetic_dataset_notifications')->where('dataset_id', $dataset->id)->orderBy('notification_id')->get();
+        $expected = (int) $dataset->expected_notification_count;
+        if (! in_array($expected, [0, SyntheticDemoNotificationGenerator::NOTIFICATION_COUNT], true)
+            || $rows->count() !== $expected) {
+            throw new RuntimeException('Synthetic notification ownership manifest count does not match.');
+        }
+
+        $allowedUsers = collect($students)->keyBy(fn (User $student) => (int) $student->id);
+        $ids = [];
+        foreach ($rows as $row) {
+            $notification = Notification::find($row->notification_id);
+            $prefix = 'synthetic-demo:'.$dataset->id.':notification:';
+            if (! isset($allowedUsers[(int) $row->user_id]) || ! $notification
+                || (int) $notification->user_id !== (int) $row->user_id
+                || $notification->admin_id !== null
+                || $notification->task_id !== null
+                || $notification->broadcast_id !== null
+                || $notification->notification_type !== 'admin'
+                || ! str_starts_with((string) $notification->deduplication_key, $prefix)) {
+                throw new RuntimeException('Synthetic notification ownership contains an unexpected record or recipient.');
+            }
+            $ids[] = (int) $notification->id;
+        }
+
+        return $ids;
+    }
+
+    /** @param list<User> $students
      *  @param array{task: list<int>, mood: list<int>} $records
      */
     private function assertNoUnmanifestedActivity(array $students, array $records): void
@@ -542,6 +602,7 @@ final class SyntheticDemoDatasetGenerator
             'students' => array_map(fn (User $user) => $user->student_id, $students),
             'tasks' => $records->get('task', collect())->count(),
             'moods' => $records->get('mood', collect())->count(),
+            'notifications' => DB::table('synthetic_dataset_notifications')->where('dataset_id', $id)->count(),
             'counts_by_student' => $studentCounts,
             'counts_by_month' => $monthCounts,
             'counts_by_mood' => $moodCounts,

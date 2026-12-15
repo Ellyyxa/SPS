@@ -84,10 +84,13 @@ final class DemoModeSafetyGuard
     /** Refuse web requests unless every account and activity row belongs to the synthetic demo environment. */
     public function assertSafe(): void
     {
-        foreach (['synthetic_datasets', 'synthetic_dataset_users', 'synthetic_dataset_records'] as $table) {
+        foreach (['synthetic_datasets', 'synthetic_dataset_users', 'synthetic_dataset_records', 'synthetic_dataset_notifications'] as $table) {
             if (! Schema::hasTable($table)) {
                 throw new RuntimeException('Demo Mode manifest is unavailable.');
             }
+        }
+        if (! Schema::hasColumn('synthetic_datasets', 'expected_notification_count')) {
+            throw new RuntimeException('Demo Mode notification ownership schema is unavailable.');
         }
 
         $studentIds = array_values((array) config('demo_mode.student_ids', []));
@@ -155,6 +158,26 @@ final class DemoModeSafetyGuard
                     throw new RuntimeException('Demo Mode activity does not match its exact ownership manifest.');
                 }
             }
+
+            $notificationRows = DB::table('synthetic_dataset_notifications')
+                ->where('dataset_id', $dataset->id)->orderBy('notification_id')->get();
+            $expectedNotifications = (int) $dataset->expected_notification_count;
+            if (! in_array($expectedNotifications, [0, SyntheticDemoNotificationGenerator::NOTIFICATION_COUNT], true)
+                || $notificationRows->count() !== $expectedNotifications) {
+                throw new RuntimeException('Demo Mode notification manifest count does not match.');
+            }
+            foreach ($notificationRows as $row) {
+                $notification = DB::table('notifications')->where('id', $row->notification_id)->first();
+                $manifestUser = DB::table('synthetic_dataset_users')
+                    ->where('dataset_id', $dataset->id)->where('user_id', $row->user_id)->exists();
+                $keyPrefix = 'synthetic-demo:'.$dataset->id.':notification:';
+                if (! $notification || ! $manifestUser || (int) $notification->user_id !== (int) $row->user_id
+                    || $notification->admin_id !== null || $notification->task_id !== null
+                    || $notification->broadcast_id !== null || $notification->notification_type !== 'admin'
+                    || ! str_starts_with((string) $notification->deduplication_key, $keyPrefix)) {
+                    throw new RuntimeException('Demo Mode notification ownership manifest does not match its records.');
+                }
+            }
         }
 
         foreach (['tasks' => 'task', 'moods' => 'mood'] as $table => $type) {
@@ -174,6 +197,16 @@ final class DemoModeSafetyGuard
             if ($total !== $owned) {
                 throw new RuntimeException('Demo Mode found activity without active synthetic ownership.');
             }
+        }
+
+        $syntheticStudentUserIds = $students->pluck('id')->all();
+        $actualNotificationIds = DB::table('notifications')->whereIn('user_id', $syntheticStudentUserIds)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $ownedNotificationIds = DB::table('synthetic_dataset_notifications as owned')
+            ->join('synthetic_datasets as datasets', 'datasets.id', '=', 'owned.dataset_id')
+            ->where('datasets.status', 'active')->orderBy('owned.notification_id')
+            ->pluck('owned.notification_id')->map(fn ($id) => (int) $id)->all();
+        if ($actualNotificationIds !== $ownedNotificationIds) {
+            throw new RuntimeException('Demo Mode found notifications without active synthetic ownership.');
         }
 
         $activeManifest = DB::table('synthetic_dataset_records')
