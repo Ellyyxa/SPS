@@ -128,6 +128,37 @@ test('presentation banner toggle defaults visible and hides only the large notic
     $this->assertDatabaseCount('notifications', 0);
 });
 
+test('presentation badge visibility is reversible, independent, and retains accessible synthetic disclosure', function () {
+    [$admin, $students] = setupSpsSyntheticNotificationAccounts();
+    setupSpsEmptySyntheticManifest($students);
+    config(['demo_mode.enabled' => true, 'demo_mode.banner_visible' => false]);
+
+    expect(config('demo_mode.badge_visible'))->toBeTrue();
+
+    $this->actingAs($admin)->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('data-demo-badge')
+        ->assertDontSee('data-demo-disclosure');
+
+    config(['demo_mode.badge_visible' => false]);
+    $this->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertDontSee('data-demo-badge')
+        ->assertSee('data-demo-disclosure')
+        ->assertSee('synthetic student activity');
+
+    config(['demo_mode.banner_visible' => true]);
+    $this->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('DEMO MODE — SYNTHETIC DATA ONLY')
+        ->assertDontSee('data-demo-badge');
+
+    config(['demo_mode.banner_visible' => false, 'demo_mode.badge_visible' => true]);
+    $this->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('data-demo-badge');
+});
+
 test('synthetic notification preview is read only and apply is exact, idempotent, and leaves existing activity unchanged', function () {
     [, $students, $dataset] = setupSpsAppliedSyntheticDataset();
     $generator = app(SyntheticDemoNotificationGenerator::class);

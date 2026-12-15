@@ -147,6 +147,7 @@
                         src="{{ asset('images/gamification/penguin-level-' . $levelUp['level'] . '.png') }}"
                         alt="Level {{ $levelUp['level'] }} penguin"
                         class="h-full w-full object-contain motion-safe:animate-[bounce_1s_ease-in-out_1]"
+                        decoding="async"
                     >
                 </div>
 

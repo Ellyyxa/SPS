@@ -34,6 +34,7 @@
                 src="{{ $penguinImage }}"
                 alt="Level {{ $gamificationLevel['number'] }} {{ $gamificationLevel['name'] }} penguin"
                 class="dashboard-hero-penguin"
+                decoding="async"
             >
         </div>
     </section>
@@ -78,6 +79,8 @@
                 src="{{ $penguinImage }}"
                 alt="Level {{ $gamificationLevel['number'] }} {{ $gamificationLevel['name'] }} penguin"
                 class="focusbuddy-penguin"
+                loading="lazy"
+                decoding="async"
             >
         </div>
 

@@ -26,7 +26,7 @@
                     <li><strong>Thrive</strong><span>Celebrate progress</span></li>
                 </ul>
             </div>
-            <img class="login-promo-penguin" src="{{ asset('images/gamification/penguin-level-1.png') }}" alt="" aria-hidden="true">
+            <img class="login-promo-penguin" src="{{ asset('images/gamification/penguin-level-1.png') }}" alt="" aria-hidden="true" decoding="async">
         </section>
 
         <section class="login-form-area" aria-labelledby="login-title">
