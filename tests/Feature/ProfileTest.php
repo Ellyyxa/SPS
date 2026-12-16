@@ -91,7 +91,7 @@ test('an incorrect password cannot reach any removed account deletion action', f
 test('student can replace a profile photo without changing account or academic fields', function ($previous, $shouldDelete) {
     Storage::fake('public');
     Storage::disk('public')->put($previous, 'Previous image fixture');
-    $user = User::factory()->unverified()->create([
+    $user = User::factory()->create([
         'role' => 'student', 'student_id' => 'PHOTO-STUDENT', 'programme' => 'SVM',
         'course' => 'Recorded course', 'semester' => '3', 'profile_photo_path' => $previous,
     ]);

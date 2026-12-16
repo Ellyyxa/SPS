@@ -162,8 +162,7 @@ final class DemoModeSafetyGuard
             $notificationRows = DB::table('synthetic_dataset_notifications')
                 ->where('dataset_id', $dataset->id)->orderBy('notification_id')->get();
             $expectedNotifications = (int) $dataset->expected_notification_count;
-            if (! in_array($expectedNotifications, [0, SyntheticDemoNotificationGenerator::NOTIFICATION_COUNT], true)
-                || $notificationRows->count() !== $expectedNotifications) {
+            if ($expectedNotifications < 0 || $notificationRows->count() !== $expectedNotifications) {
                 throw new RuntimeException('Demo Mode notification manifest count does not match.');
             }
             foreach ($notificationRows as $row) {
@@ -172,8 +171,8 @@ final class DemoModeSafetyGuard
                     ->where('dataset_id', $dataset->id)->where('user_id', $row->user_id)->exists();
                 $keyPrefix = 'synthetic-demo:'.$dataset->id.':notification:';
                 if (! $notification || ! $manifestUser || (int) $notification->user_id !== (int) $row->user_id
-                    || $notification->admin_id !== null || $notification->task_id !== null
-                    || $notification->broadcast_id !== null || $notification->notification_type !== 'admin'
+                    || ($notification->admin_id !== null && ! $admins->contains('id', (int) $notification->admin_id))
+                    || $notification->task_id !== null || $notification->notification_type !== 'admin'
                     || ! str_starts_with((string) $notification->deduplication_key, $keyPrefix)) {
                     throw new RuntimeException('Demo Mode notification ownership manifest does not match its records.');
                 }

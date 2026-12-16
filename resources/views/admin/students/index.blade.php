@@ -17,10 +17,16 @@
         </p>
     </div>
 
-    <div class="flex flex-wrap gap-3">
-        <a href="{{ route('admin.students.import.index') }}" class="admin-button">Import Students</a>
-        <a href="{{ route('admin.students.create') }}" class="admin-button">+ Add Student</a>
-    </div>
+    @if (config('demo_mode.enabled'))
+        <p class="rounded-2xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm font-semibold text-purple-900">
+            Student account creation and roster import are disabled while Demo Mode is active.
+        </p>
+    @else
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('admin.students.import.index') }}" class="admin-button">Import Students</a>
+            <a href="{{ route('admin.students.create') }}" class="admin-button">+ Add Student</a>
+        </div>
+    @endif
 </div>
 
 

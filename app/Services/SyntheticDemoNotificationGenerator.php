@@ -54,14 +54,26 @@ final class SyntheticDemoNotificationGenerator
 
         $owned = DB::table('synthetic_dataset_notifications')->where('dataset_id', $dataset->id)->count();
         $expected = (int) $dataset->expected_notification_count;
-        if ($expected === self::NOTIFICATION_COUNT && $owned === self::NOTIFICATION_COUNT) {
+        if ($owned !== $expected) {
+            throw new RuntimeException('Notification ownership is partial or unexpected; refusing to adopt records.');
+        }
+
+        $prefix = 'synthetic-demo:'.$dataset->id.':notification:';
+        $generated = DB::table('synthetic_dataset_notifications as ownership')
+            ->join('notifications', 'notifications.id', '=', 'ownership.notification_id')
+            ->where('ownership.dataset_id', $dataset->id)
+            ->get(['notifications.deduplication_key'])
+            ->filter(fn ($row) => preg_match('/^'.preg_quote($prefix, '/').'(?:[1-9]|1[0-9]|20)$/', (string) $row->deduplication_key) === 1)
+            ->count();
+
+        if ($generated === self::NOTIFICATION_COUNT) {
             return [
                 'status' => 'already-applied', 'dataset_id' => $dataset->id,
                 'notifications' => self::NOTIFICATION_COUNT, 'window' => ['2026-06-01', '2026-11-30'],
                 'writes' => false,
             ];
         }
-        if ($expected !== 0 || $owned !== 0) {
+        if ($generated !== 0) {
             throw new RuntimeException('Notification ownership is partial or unexpected; refusing to adopt records.');
         }
 
@@ -128,7 +140,8 @@ final class SyntheticDemoNotificationGenerator
             }
 
             DB::table('synthetic_datasets')->where('id', $dataset->id)->update([
-                'expected_notification_count' => self::NOTIFICATION_COUNT,
+                'expected_notification_count' => DB::table('synthetic_dataset_notifications')
+                    ->where('dataset_id', $dataset->id)->count(),
                 'updated_at' => $now,
             ]);
 

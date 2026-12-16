@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\DemoModeSafetyGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -59,10 +60,62 @@ class AdminNotificationController extends Controller
             return back()->withErrors(['user_id' => 'Select a valid student recipient.'])->withInput();
         }
 
+        $demoMode = (bool) config('demo_mode.enabled');
+        if ($demoMode) {
+            try {
+                app(DemoModeSafetyGuard::class)->assertSafe();
+            } catch (\Throwable) {
+                abort(503, 'Synthetic data safety verification failed. Contact the environment administrator.');
+            }
+        }
+
         $broadcastId = $data['recipient_type'] === 'all' ? (string) Str::uuid() : null;
-        DB::transaction(function () use ($students, $request, $data, $broadcastId) {
+        DB::transaction(function () use ($students, $request, $data, $broadcastId, $demoMode) {
+            $dataset = null;
+            $datasetUserIds = collect();
+
+            if ($demoMode) {
+                $dataset = DB::table('synthetic_datasets')
+                    ->where('status', 'active')->lockForUpdate()->first();
+                abort_unless($dataset, 503, 'Demo notification ownership is unavailable.');
+
+                $datasetUserIds = DB::table('synthetic_dataset_users')
+                    ->where('dataset_id', $dataset->id)->pluck('user_id');
+                abort_if($students->pluck('id')->diff($datasetUserIds)->isNotEmpty(), 422,
+                    'Notifications in Demo Mode may only be sent to the reviewed synthetic students.');
+            }
+
             foreach ($students as $student) {
-                Notification::create(['admin_id' => $request->user()->id, 'user_id' => $student->id, 'broadcast_id' => $broadcastId, 'title' => $data['title'], 'message' => $data['message']]);
+                $notification = Notification::create([
+                    'admin_id' => $request->user()->id,
+                    'user_id' => $student->id,
+                    'broadcast_id' => $broadcastId,
+                    'notification_type' => 'admin',
+                    'deduplication_key' => $dataset
+                        ? 'synthetic-demo:'.$dataset->id.':notification:admin:'.Str::uuid()
+                        : null,
+                    'title' => $data['title'],
+                    'message' => $data['message'],
+                ]);
+
+                if ($dataset) {
+                    DB::table('synthetic_dataset_notifications')->insert([
+                        'notification_id' => $notification->id,
+                        'dataset_id' => $dataset->id,
+                        'user_id' => $student->id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            if ($dataset) {
+                $count = DB::table('synthetic_dataset_notifications')
+                    ->where('dataset_id', $dataset->id)->count();
+                DB::table('synthetic_datasets')->where('id', $dataset->id)->update([
+                    'expected_notification_count' => $count,
+                    'updated_at' => now(),
+                ]);
             }
         });
 

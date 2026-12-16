@@ -292,3 +292,43 @@ test('ordinary notification creation remains available when Demo Mode is off and
     ]);
     expect($book->getProperties()->getTitle())->toContain('DEMO DATA — SYNTHETIC ONLY');
 });
+
+test('Admin notifications in Demo Mode stay dataset-owned and do not block student access', function () {
+    [$admin, $students, $dataset] = setupSpsAppliedSyntheticDataset();
+
+    $send = fn (string $title) => $this->actingAs($admin)->post(route('admin.notifications.store'), [
+        'recipient_type' => 'student', 'user_id' => $students[0]->id,
+        'title' => $title, 'message' => 'Synthetic presentation notice.',
+    ])->assertRedirect(route('admin.notifications.index'));
+
+    $send('Admin notice before generated notices');
+    app(DemoModeSafetyGuard::class)->assertSafe();
+    expect(app(SyntheticDemoNotificationGenerator::class)->preview()['status'])->toBe('dry-run');
+
+    $generated = app(SyntheticDemoNotificationGenerator::class)->apply();
+    expect($generated['notifications'])->toBe(20)
+        ->and(DB::table('synthetic_datasets')->where('id', $dataset['dataset_id'])->value('expected_notification_count'))->toBe(21);
+
+    $send('Admin notice after generated notices');
+    app(DemoModeSafetyGuard::class)->assertSafe();
+    expect(app(SyntheticDemoNotificationGenerator::class)->preview()['status'])->toBe('already-applied');
+
+    $this->post(route('logout'))->assertRedirect('/');
+    $this->post(route('login'), ['email' => $students[0]->email, 'password' => 'password'])
+        ->assertRedirect(route('moods.create'));
+    $this->get(route('dashboard'))->assertRedirect(route('moods.create'));
+    $this->get(route('moods.create'))->assertOk();
+    $this->post(route('moods.store'), ['mood' => 'Happy'])->assertRedirect(route('dashboard'));
+    $this->get(route('profile.edit'))->assertOk()->assertSee('My Profile');
+    $this->get(route('notifications.index'))->assertOk()
+        ->assertSee('Admin notice before generated notices')
+        ->assertSee('Admin notice after generated notices');
+
+    $cleanupPreview = app(SyntheticDemoDatasetGenerator::class)->cleanupPreview($dataset['dataset_id']);
+    expect($cleanupPreview['notifications'])->toBe(22)->and($cleanupPreview['writes'])->toBeFalse();
+    $cleanup = app(SyntheticDemoDatasetGenerator::class)->cleanup($dataset['dataset_id']);
+    expect($cleanup['notifications_removed'])->toBe(22);
+    $this->assertDatabaseCount('notifications', 0);
+    $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin']);
+    $this->assertDatabaseHas('users', ['id' => $students[0]->id, 'role' => 'student']);
+});

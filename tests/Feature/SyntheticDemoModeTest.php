@@ -189,6 +189,11 @@ test('demo mode blocks registration activation and Admin identity mutations with
     $this->get(route('register'))->assertNotFound();
     $this->post(route('register'), ['name' => 'Synthetic', 'email' => 'x@sps-demo.example.test'])->assertNotFound();
     $this->get(route('student.activation.show'))->assertNotFound();
+    $this->actingAs($admin)->get(route('admin.students.index'))
+        ->assertOk()
+        ->assertSee('Student account creation and roster import are disabled while Demo Mode is active.')
+        ->assertDontSee('Import Students')
+        ->assertDontSee('+ Add Student');
     $this->actingAs($admin)->get(route('admin.students.create'))->assertNotFound();
     $this->actingAs($admin)->get(route('admin.students.import.index'))->assertNotFound();
     $this->actingAs($admin)->post(route('admin.students.store'), [])->assertNotFound();

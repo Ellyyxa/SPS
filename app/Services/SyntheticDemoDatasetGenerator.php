@@ -521,8 +521,7 @@ final class SyntheticDemoDatasetGenerator
 
         $rows = DB::table('synthetic_dataset_notifications')->where('dataset_id', $dataset->id)->orderBy('notification_id')->get();
         $expected = (int) $dataset->expected_notification_count;
-        if (! in_array($expected, [0, SyntheticDemoNotificationGenerator::NOTIFICATION_COUNT], true)
-            || $rows->count() !== $expected) {
+        if ($expected < 0 || $rows->count() !== $expected) {
             throw new RuntimeException('Synthetic notification ownership manifest count does not match.');
         }
 
@@ -533,9 +532,8 @@ final class SyntheticDemoDatasetGenerator
             $prefix = 'synthetic-demo:'.$dataset->id.':notification:';
             if (! isset($allowedUsers[(int) $row->user_id]) || ! $notification
                 || (int) $notification->user_id !== (int) $row->user_id
-                || $notification->admin_id !== null
                 || $notification->task_id !== null
-                || $notification->broadcast_id !== null
+                || ($notification->admin_id !== null && ! User::whereKey($notification->admin_id)->where('role', 'admin')->exists())
                 || $notification->notification_type !== 'admin'
                 || ! str_starts_with((string) $notification->deduplication_key, $prefix)) {
                 throw new RuntimeException('Synthetic notification ownership contains an unexpected record or recipient.');
